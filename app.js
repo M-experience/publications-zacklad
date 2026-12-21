@@ -92,9 +92,67 @@ function renderList() {
 }
 function render() { renderFacets(); renderList(); }
 
+// Référence au format APA 7 (comme le style « American Psychological Association 7th edition » de Zotero).
+// Renvoie { html, text } : l'italique est conservé quand on colle dans un traitement de texte.
+function initials(first) {
+  return String(first || '').trim().split(/\s+/).filter(Boolean)
+    .map(part => part.split('-').map(p => p ? p[0].toUpperCase() + '.' : '').join('-')).join(' ');
+}
+function nameList(people) {
+  const n = people.map(c => [c.last, initials(c.first)].filter(Boolean).join(', '));
+  if (n.length <= 1) return n.join('');
+  if (n.length <= 20) return n.slice(0, -1).join(', ') + ', & ' + n[n.length - 1];
+  return n.slice(0, 19).join(', ') + ', … ' + n[n.length - 1];
+}
+function editorsIn(people) {
+  const n = people.map(c => [initials(c.first), c.last].filter(Boolean).join(' '));
+  const list = n.length <= 2 ? n.join(' & ') : n.slice(0, -1).join(', ') + ', & ' + n[n.length - 1];
+  return list + (n.length > 1 ? ' (Éds.)' : ' (Éd.)');
+}
 function citation(w) {
-  const a = (w.creators || []).filter(c => c.role === 'author').map(c => `${c.last}${c.first ? ', ' + c.first[0] + '.' : ''}`).join(', ');
-  return `${a} (${w.year || 's.d.'}). ${w.title}.${w.container ? ' ' + w.container : ''}${w.volume ? ', ' + w.volume : ''}${w.issue ? '(' + w.issue + ')' : ''}${w.pages ? ', ' + w.pages : ''}.${w.doi ? ' https://doi.org/' + w.doi : ''}`;
+  const cr = w.creators || [];
+  const authors = cr.filter(c => ['author', 'contributor', 'presenter', 'interviewee'].includes(c.role));
+  const editors = cr.filter(c => c.role === 'editor' || c.role === 'seriesEditor');
+  const T = w.item_type || '';
+  const parts = [], H = [];   // texte brut / HTML
+  const add = (t, h) => { parts.push(t); H.push(h ?? esc(t)); };
+  const it = t => ['<i>' + esc(t) + '</i>', t];
+  const end = s => /[.?!]$/.test(s) ? s : s + '.';
+
+  // Auteurs (ou éditeurs pour un ouvrage collectif sans auteur)
+  let who = authors.length ? nameList(authors) : (T === 'book' && editors.length ? nameList(editors) + (editors.length > 1 ? ' (Éds.)' : ' (Éd.)') : '');
+  if (who) add(end(who) + ' ');
+  add('(' + (w.year || 's. d.') + '). ');
+
+  const title = (w.title || '').trim();
+  const pages = w.pages ? String(w.pages).replace(/-/g, '–') : '';
+  const titleItalic = ['book', 'report', 'thesis', 'webpage', 'presentation', 'document', 'manuscript'].includes(T) || (!w.container && T !== 'journalArticle');
+  if (titleItalic) { const [h, t] = it(title); add(t, h); } else add(title);
+  const suffix = { thesis: ' [Thèse de doctorat' + (w.publisher ? ', ' + w.publisher : '') + ']', presentation: ' [Présentation]', manuscript: ' [Manuscrit non publié]' }[T];
+  if (suffix) add(suffix);
+  add(/[.?!]$/.test(title) ? ' ' : '. ');
+
+  if (T === 'journalArticle' && w.container) {
+    const [h, t] = it(w.container); add(t, h);
+    if (w.volume) { add(', '); const [hv, tv] = it(w.volume); add(tv, hv); }
+    if (w.issue) add('(' + w.issue + ')');
+    if (pages) add(', ' + pages);
+    add('. ');
+  } else if ((T === 'bookSection' || T === 'encyclopediaArticle' || T === 'conferencePaper') && w.container) {
+    add('In ' + (editors.length ? editorsIn(editors) + ', ' : ''));
+    const [h, t] = it(w.container); add(t, h);
+    add(pages ? ' (p. ' + pages + '). ' : '. ');
+    if (w.publisher) add(end(w.publisher) + ' ');
+  } else {
+    if (w.container && !titleItalic) { const [h, t] = it(w.container); add(t + '. ', h + '. '); }
+    else if (w.container && T === 'webpage') add(end(w.container) + ' ');
+    if (w.publisher && T !== 'thesis') add(end(w.publisher) + ' ');
+  }
+  const link = w.doi ? 'https://doi.org/' + w.doi.replace(/^https?:\/\/(dx\.)?doi\.org\//, '') : (w.url || '');
+  if (link) add(link);
+  const text = parts.join('').replace(/\s+/g, ' ').trim();
+  const html = H.join('').replace(/\s+/g, ' ').trim();
+  return { text, html };
 }
 
 function openDetail(id) {
@@ -117,23 +175,31 @@ function openDetail(id) {
       <div class="actions">${links}</div>
       ${facetRows}
       ${w.abstract ? `<p class="abstract">${esc(w.abstract)}</p>` : ''}
-      <p class="cite" id="citeText">${esc(citation(w))}</p>
+      <p class="cite" id="citeText">${citation(w).html}</p>
     </div></div>`;
   $('detail').hidden = false;
   history.replaceState(null, '', '#p-' + w.id.slice(0, 8));
   $('copyCite').onclick = async () => {
-    const text = citation(w);
+    const { text, html } = citation(w);
     let ok = false;
-    try { await navigator.clipboard.writeText(text); ok = true; } catch {}
+    try {
+      if (window.ClipboardItem && navigator.clipboard?.write) {
+        await navigator.clipboard.write([new ClipboardItem({
+          'text/html': new Blob([html], { type: 'text/html' }),
+          'text/plain': new Blob([text], { type: 'text/plain' })
+        })]);
+      } else { await navigator.clipboard.writeText(text); }
+      ok = true;
+    } catch {}
     if (!ok) {
-      // Repli pour les pages non sécurisées (http) : copie par sélection d'un champ caché.
-      const ta = document.createElement('textarea');
-      ta.value = text; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0';
-      document.body.appendChild(ta); ta.select();
+      // Repli (page en http) : on sélectionne la référence mise en forme et on la copie, italique compris.
+      const box = $('citeText');
+      const r = document.createRange(); r.selectNodeContents(box);
+      const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r);
       try { ok = document.execCommand('copy'); } catch {}
-      ta.remove();
+      sel.removeAllRanges();
     }
-    $('copyCite').textContent = ok ? 'Référence copiée' : 'Sélectionnez la référence ci-dessous';
+    $('copyCite').textContent = ok ? 'Référence APA copiée' : 'Sélectionnez la référence ci-dessous';
   };
 }
 function closeDetail() { $('detail').hidden = true; history.replaceState(null, '', location.pathname); }
