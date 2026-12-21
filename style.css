@@ -1,7 +1,7 @@
 :root{color-scheme:light dark;
   --bg:light-dark(#ffffff,#0f1420);--ink:light-dark(#14213d,#e7ebf3);--mute:light-dark(#5b6478,#9aa3b5);
   --line:light-dark(#e3e6ec,#253047);--band:light-dark(#14213d,#0a0e17);--bandink:#f4f6fb;
-  --acc:light-dark(#0b7a75,#3cc6bd);--soft:light-dark(#f2f5f9,#161d2c);--chip:light-dark(#e6f3f2,#12302f)}
+  --acc:light-dark(#2559c4,#7fa8ff);--soft:light-dark(#f2f5f9,#161d2c);--chip:light-dark(#e8effc,#1a2a4a)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
