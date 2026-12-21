@@ -60,6 +60,7 @@ button{font:inherit;cursor:pointer}
 .tag{font-size:13px;padding:2px 8px;border-radius:6px;background:var(--soft);color:var(--mute)}
 .tag.theme{background:var(--chip);color:var(--acc);font-weight:500}
 .year{color:var(--acc);font-weight:600}
+.apa{margin:10px 0 0;padding:8px 12px;background:var(--soft);border-radius:8px;font-size:14px;line-height:1.5;color:var(--ink);overflow-wrap:anywhere}
 
 .detail{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:16px}
 .detail[hidden]{display:none}

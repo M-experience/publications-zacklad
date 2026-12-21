@@ -87,7 +87,8 @@ function renderList() {
       <div><h2>${esc(w.title)}</h2>
         <p class="meta">${w.year ? `<span class="year">${esc(w.year)}</span> · ` : ''}${esc(authors(w))}</p>
         <p class="meta">${where(w)}</p>
-        <div class="tags">${tags}</div></div></li>`;
+        <div class="tags">${tags}</div>
+        <p class="apa">${citation(w).html}</p></div></li>`;
   }).join('') || '<li class="meta">Aucune publication ne correspond.</li>';
   const chips = [...sel].flatMap(([k, s]) => [...s].map(id => values.get(id))).filter(Boolean);
   $('chips').innerHTML = chips.map(v => `<button data-v="${esc(v.id)}" data-f="${esc(v.facet_key)}">${esc(v.label)} ×</button>`).join('');
