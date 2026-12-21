@@ -1,11 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="112" fill="#14213d"/>
-  <g transform="translate(256 262)">
-    <rect x="-118" y="-150" width="236" height="300" rx="22" fill="#3cc6bd" transform="rotate(-12)"/>
-    <rect x="-118" y="-150" width="236" height="300" rx="22" fill="#f2b33d" transform="rotate(8)"/>
-    <rect x="-118" y="-150" width="236" height="300" rx="22" fill="#ffffff"/>
-    <text x="0" y="22" text-anchor="middle" font-family="Georgia, 'Source Serif 4', 'DejaVu Serif', serif" font-weight="700" font-size="128" fill="#14213d" letter-spacing="-4">MZ</text>
-    <rect x="-78" y="62" width="156" height="14" rx="7" fill="#0b7a75"/>
-    <rect x="-78" y="94" width="106" height="14" rx="7" fill="#0b7a75" opacity=".55"/>
-  </g>
+  <rect width="512" height="512" rx="112" fill="#ffffff"/>
+  <rect x="6" y="6" width="500" height="500" rx="106" fill="none" stroke="#e3e6ec" stroke-width="12"/>
+  <rect x="96" y="372" width="320" height="34" rx="17" fill="#3cc6bd"/>
+  <rect x="96" y="372" width="120" height="34" rx="17" fill="#f2b33d"/>
+  <text x="256" y="322" text-anchor="middle" font-family="Georgia, 'DejaVu Serif', serif" font-weight="900" font-size="236"
+        fill="#14213d" stroke="#14213d" stroke-width="14" stroke-linejoin="round" letter-spacing="-4">MZ</text>
 </svg>
