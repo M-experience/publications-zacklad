@@ -7,19 +7,32 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fold = s => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
-// Facettes affichées dans le panneau, dans cet ordre (le statut est masqué tant que tout est « publié »).
-const SHOWN = ['themes', 'type', 'annee', 'concepts', 'support', 'coauteurs', 'langue', 'statut'];
+// Apparence des thèmes (clé = slug de la valeur dans la facette « themes »).
+const THEMES = {
+  'theorie-du-document': { name: 'Théorie du document', desc: "Documents pour l'action, documentarisation.", c: '#2559c4', icon: 'M7 3h7l4 4v14H7zM14 3v4h4M10 12h5M10 16h5' },
+  'systemes-organisation-connaissances': { name: 'Organisation des connaissances', desc: "Systèmes d'organisation des connaissances, web socio-sémantique.", c: '#1d64a8', icon: 'M12 5a2 2 0 1 0 0 .1M5 18a2 2 0 1 0 0 .1M19 18a2 2 0 1 0 0 .1M12 7v4M12 11l-6 5M12 11l6 5' },
+  'stc': { name: 'Transactions coopératives', desc: 'Sémiotique des transactions coopératives (STC).', c: '#6a4fc8', icon: 'M4 9h13l-3-3M20 15H7l3 3' },
+  'design-collaboratif': { name: 'Design collaboratif', desc: "Laboratoires d'innovation, recherche-intervention.", c: '#d4483d', icon: 'M4 20l4-1 11-11-3-3L5 16zM14 7l3 3' },
+  'gestion-connaissances': { name: 'Gestion des connaissances', desc: 'Ingénierie et capitalisation des connaissances.', c: '#f2b33d', ink: true, icon: 'M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9V16h7v-2.1A6 6 0 0 0 12 3z' },
+  'socio-economie-services': { name: 'Socio-économie des services', desc: 'Économie de la fonctionnalité, création de valeur.', c: '#a63d74', icon: 'M4 10l2-5h12l2 5M4 10v9h16v-9M4 10h16M9 19v-5h6v5' },
+  'humanites-numeriques': { name: 'Humanités numériques', desc: 'Éthique, intelligence artificielle, données.', c: '#3a4a6b', icon: 'M8 8h8v8H8zM12 3v5M12 16v5M3 12h5M16 12h5' }
+};
+const ALL_ICON = 'M4 5h7v7H4zM13 5h7v7h-7zM4 14h7v6H4zM13 14h7v6h-7z';
+const svg = d => `<svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+
+// Critères pour affiner, dans cet ordre ; « periode » est calculée à partir de l'année.
+const ASIDE = ['type', 'periode', 'concepts', 'support', 'coauteurs', 'langue', 'statut'];
 const LIMIT = 8;
 
 let works = [], facets = [], values = new Map(), byWork = new Map();
-const sel = new Map();         // facet_key -> Set(value_id)
+const sel = new Map();         // facet_key -> Set(value_id) ; pour « periode », les décennies (« 2010 »)
 const expanded = new Set();
 let q = '';
+let theme = null;              // id de la valeur de thème choisie, ou null pour tous
 
 function authors(w) {
   const a = (w.creators || []).filter(c => c.role === 'author' || c.role === 'contributor');
-  const list = (a.length ? a : (w.creators || [])).map(c => [c.first, c.last].filter(Boolean).join(' '));
-  return list.join(', ');
+  return (a.length ? a : (w.creators || [])).map(c => [c.first, c.last].filter(Boolean).join(' ')).join(', ');
 }
 function where(w) {
   const parts = [];
@@ -31,10 +44,11 @@ function where(w) {
   return parts.join(', ');
 }
 function vals(w, key) { return (byWork.get(w.id) || []).map(id => values.get(id)).filter(v => v && v.facet_key === key); }
+const decade = w => w.year ? String(Math.floor(w.year / 10) * 10) : null;
+function themeOf(w) { const v = theme ? values.get(theme) : vals(w, 'themes')[0]; return v ? THEMES[v.slug] : null; }
 function thumb(w, big) {
   if (w.thumb_url) return `<img src="${esc(w.thumb_url)}" alt="" loading="lazy">`;
-  const t = vals(w, 'type')[0];
-  return `<div class="ph"><span>${esc(t ? t.label : '')}</span>${esc(big ? w.title : (w.title || '').slice(0, 70))}<span>${esc(w.year || '')}</span></div>`;
+  return `<div class="ph"><i></i><i style="width:60%"></i><i style="width:72%"></i><i style="width:50%"></i>${big ? '<i style="width:66%"></i><i style="width:40%"></i>' : ''}</div>`;
 }
 
 function matches(w, skipKey) {
@@ -43,61 +57,100 @@ function matches(w, skipKey) {
     if (!q.split(/\s+/).every(t => hay.includes(t))) return false;
   }
   const mine = new Set(byWork.get(w.id) || []);
+  if (theme && skipKey !== 'themes' && !mine.has(theme)) return false;
   for (const [k, set] of sel) {
     if (k === skipKey || !set.size) continue;
+    if (k === 'periode') { if (!set.has(decade(w))) return false; continue; }
     if (![...set].some(id => mine.has(id))) return false;
   }
   return true;
 }
 
+function renderThemes() {
+  const pool = works.filter(w => matches(w, 'themes'));
+  const tvals = [...values.values()].filter(v => v.facet_key === 'themes' && THEMES[v.slug]).sort((a, b) => a.sort - b.sort);
+  const tile = (id, t, n) => {
+    const on = theme === id || (id === null && theme === null);
+    return `<button class="tile${t.ink ? ' dark-ink' : ''}${theme && !on ? ' dim' : ''}" data-theme="${id ?? ''}" aria-pressed="${on}" style="background:${t.c};--c:${t.c}">
+      <span class="top-row">${svg(t.icon)}<span class="n">${n}</span></span>
+      <span class="name">${esc(t.name)}</span><span class="desc">${esc(t.desc)}</span></button>`;
+  };
+  $('themes').innerHTML = tile(null, { name: 'Tous les thèmes', desc: "Parcourir l'ensemble des articles, chapitres et ouvrages.", c: '#14213d', icon: ALL_ICON }, pool.length)
+    + tvals.map(v => tile(v.id, THEMES[v.slug], pool.filter(w => (byWork.get(w.id) || []).includes(v.id)).length)).join('');
+}
+
 function renderFacets() {
-  const html = facets.filter(f => SHOWN.includes(f.key)).sort((a, b) => SHOWN.indexOf(a.key) - SHOWN.indexOf(b.key)).map(f => {
-    const counts = new Map();
-    for (const w of works) if (matches(w, f.key)) for (const v of vals(w, f.key)) counts.set(v.id, (counts.get(v.id) || 0) + 1);
-    const chosen = sel.get(f.key) || new Set();
-    let list = [...values.values()].filter(v => v.facet_key === f.key && (counts.get(v.id) || chosen.has(v.id)));
-    if (!list.length) return '';
-    if (f.key === 'statut' && list.length === 1 && !chosen.size) return '';
-    list.sort((a, b) => f.key === 'annee' ? b.label.localeCompare(a.label)
-      : ['type', 'statut', 'langue', 'themes'].includes(f.key) ? a.sort - b.sort
-      : (counts.get(b.id) || 0) - (counts.get(a.id) || 0) || a.label.localeCompare(b.label, 'fr'));
-    const all = expanded.has(f.key);
-    const shown = all ? list : list.slice(0, LIMIT);
-    return `<details class="facet" ${['themes', 'type', 'annee'].includes(f.key) || chosen.size ? 'open' : ''}>
-      <summary>${esc(f.label)}</summary>
-      <ul>${shown.map(v => `<li><button data-v="${esc(v.id)}" data-f="${esc(f.key)}" aria-pressed="${chosen.has(v.id)}"><span>${esc(v.label)}</span><span class="n">${counts.get(v.id) || 0}</span></button></li>`).join('')}</ul>
-      ${list.length > LIMIT ? `<button class="more" data-more="${esc(f.key)}">${all ? 'Moins' : 'Voir les ' + list.length}</button>` : ''}
-    </details>`;
+  const t = theme ? THEMES[values.get(theme)?.slug] : null;
+  const color = t ? t.c : '#2559c4';
+  const groups = ASIDE.map(key => {
+    const label = key === 'periode' ? 'Période' : facets.find(f => f.key === key)?.label;
+    if (!label) return '';
+    const chosen = sel.get(key) || new Set();
+    let list;
+    if (key === 'periode') {
+      const counts = new Map();
+      for (const w of works) if (matches(w, key)) { const d = decade(w); if (d) counts.set(d, (counts.get(d) || 0) + 1); }
+      list = [...new Set([...counts.keys(), ...chosen])].sort().reverse()
+        .map(d => ({ id: d, label: d + '–' + (d === '2020' ? '2026' : String(+d + 9)), n: counts.get(d) || 0 }));
+    } else {
+      const counts = new Map();
+      for (const w of works) if (matches(w, key)) for (const v of vals(w, key)) counts.set(v.id, (counts.get(v.id) || 0) + 1);
+      list = [...values.values()].filter(v => v.facet_key === key && (counts.get(v.id) || chosen.has(v.id)))
+        .map(v => ({ id: v.id, label: v.label, n: counts.get(v.id) || 0, sort: v.sort }))
+        .sort((a, b) => ['type', 'statut', 'langue'].includes(key) ? a.sort - b.sort : b.n - a.n || a.label.localeCompare(b.label, 'fr'));
+    }
+    if (!list.length || (key === 'statut' && list.length === 1 && !chosen.size)) return '';
+    const shown = expanded.has(key) ? list : list.slice(0, LIMIT);
+    return `<div class="group"><p>${esc(label)}</p><div class="pills">
+      ${shown.map(x => `<button class="pill" data-f="${key}" data-v="${esc(x.id)}" aria-pressed="${chosen.has(x.id)}" style="--c:${color}">${esc(x.label)}<span>${x.n}</span></button>`).join('')}
+      </div>${list.length > LIMIT ? `<button class="more" data-more="${key}">${expanded.has(key) ? 'Moins' : 'Voir les ' + list.length}</button>` : ''}</div>`;
   }).join('');
-  const open = new Set([...document.querySelectorAll('.facet[open] summary')].map(s => s.textContent));
-  $('facets').innerHTML = html + '<p class="hint">Clic : une seule valeur par filtre. ⌘-clic (Ctrl-clic sous Windows) ou Maj-clic : plusieurs valeurs.</p>';
-  if (open.size) document.querySelectorAll('.facet summary').forEach(s => { if (open.has(s.textContent)) s.parentElement.open = true; });
+  $('facets').innerHTML = `<p class="now" style="color:${color}">${esc(t ? t.name : 'Tous les thèmes')}</p>` + groups
+    + '<p class="hint">Clic : une valeur. ⌘-clic (Ctrl-clic) ou Maj-clic : plusieurs.</p>';
 }
 
 function renderList() {
   const res = works.filter(w => matches(w));
   $('count').innerHTML = `<b>${res.length}</b> publication${res.length > 1 ? 's' : ''}${res.length !== works.length ? ' sur ' + works.length : ''}`;
   $('list').innerHTML = res.map(w => {
-    const short = l => l.replace(/\s*\(.*\)\s*$/, '');
-    const tags = [...vals(w, 'themes').map(v => `<span class="tag theme">${esc(short(v.label))}</span>`),
-                  ...vals(w, 'concepts').map(v => `<span class="tag">${esc(v.label)}</span>`),
-                  ...vals(w, 'type').map(v => `<span class="tag">${esc(v.label)}</span>`)].join('');
-    return `<li class="item" tabindex="0" data-id="${esc(w.id)}">
-      <div class="thumb">${thumb(w)}</div>
-      <div><h2>${esc(w.title)}</h2>
-        <p class="meta">${w.year ? `<span class="year">${esc(w.year)}</span> · ` : ''}${esc(authors(w))}</p>
-        <p class="meta">${where(w)}</p>
-        <div class="tags">${tags}</div>
-        <p class="apa">${citation(w).html}</p></div></li>`;
-  }).join('') || '<li class="meta">Aucune publication ne correspond.</li>';
-  const chips = [...sel].flatMap(([k, s]) => [...s].map(id => values.get(id))).filter(Boolean);
-  $('chips').innerHTML = chips.map(v => `<button data-v="${esc(v.id)}" data-f="${esc(v.facet_key)}">${esc(v.label)} ×</button>`).join('');
+    const t = themeOf(w), c = t ? t.c : '#2559c4';
+    const type = vals(w, 'type')[0];
+    const tags = vals(w, 'themes').filter(v => THEMES[v.slug]).map(v => `<span class="tag" style="background:${THEMES[v.slug].c};${THEMES[v.slug].ink ? 'color:#14213d' : ''}">${esc(THEMES[v.slug].name)}</span>`).join('');
+    return `<article class="card" tabindex="0" data-id="${esc(w.id)}" style="--c:${c}">
+      <div class="head"><div class="thumb">${thumb(w)}</div>
+        <div><p class="kicker">${w.year ? esc(w.year) + ' · ' : ''}${esc(type ? type.label : '')}</p>
+        <h3>${esc(w.title)}</h3><p class="who">${esc(authors(w))}</p></div></div>
+      <p class="apa" id="apa-${esc(w.id)}">${citation(w).html}</p>
+      <div class="tags">${tags}</div>
+      <div class="acts">${w.url ? `<a href="${esc(w.url)}" target="_blank" rel="noopener">Lire en ligne</a>` : ''}<button data-copy="${esc(w.id)}">Copier la référence</button></div>
+    </article>`;
+  }).join('') || '<p class="empty">Aucune publication ne correspond.</p>';
+  const chips = [];
+  if (theme) chips.push({ f: 'themes', v: theme, label: THEMES[values.get(theme)?.slug]?.name || '' });
+  for (const [k, s] of sel) for (const id of s) chips.push({ f: k, v: id, label: k === 'periode' ? id + 's' : values.get(id)?.label });
+  $('chips').innerHTML = chips.map(c => `<button data-chip="${esc(c.f)}" data-v="${esc(c.v)}">${esc(c.label)} ×</button>`).join('');
   $('reset').hidden = !chips.length && !q;
 }
-function render() { renderFacets(); renderList(); }
+function render() { renderThemes(); renderFacets(); renderList(); }
 
-// Référence au format APA 7 (comme le style « American Psychological Association 7th edition » de Zotero).
-// Renvoie { html, text } : l'italique est conservé quand on colle dans un traitement de texte.
+async function copyCitation(w, btn, box) {
+  const { text, html } = citation(w);
+  let ok = false;
+  try {
+    if (window.ClipboardItem && navigator.clipboard?.write) {
+      await navigator.clipboard.write([new ClipboardItem({ 'text/html': new Blob([html], { type: 'text/html' }), 'text/plain': new Blob([text], { type: 'text/plain' }) })]);
+    } else { await navigator.clipboard.writeText(text); }
+    ok = true;
+  } catch {}
+  if (!ok && box) {
+    const r = document.createRange(); r.selectNodeContents(box);
+    const s = getSelection(); s.removeAllRanges(); s.addRange(r);
+    try { ok = document.execCommand('copy'); } catch {}
+    s.removeAllRanges();
+  }
+  btn.textContent = ok ? 'Référence APA copiée' : 'Sélectionnez la référence';
+}
+
 function initials(first) {
   return String(first || '').trim().split(/\s+/).filter(Boolean)
     .map(part => part.split('-').map(p => p ? p[0].toUpperCase() + '.' : '').join('-')).join(' ');
@@ -161,7 +214,8 @@ function citation(w) {
 
 function openDetail(id) {
   const w = works.find(x => x.id === id); if (!w) return;
-  const facetRows = facets.filter(f => !['statut'].includes(f.key)).map(f => {
+  const t = themeOf(w);
+  const facetRows = facets.filter(f => f.key !== 'statut').map(f => {
     const v = vals(w, f.key); return v.length ? `<p class="meta"><b>${esc(f.label)}</b> : ${v.map(x => esc(x.label)).join(', ')}</p>` : '';
   }).join('');
   const links = [
@@ -171,11 +225,11 @@ function openDetail(id) {
     w.dropbox_url ? `<a class="second" href="${esc(w.dropbox_url)}" target="_blank" rel="noopener">Copie Dropbox</a>` : '',
     `<button class="second" id="copyCite">Copier la référence</button>`
   ].join('');
-  $('dBody').innerHTML = `<div class="dgrid">
+  $('dBody').innerHTML = `<div class="dgrid" style="--c:${t ? t.c : '#2559c4'}">
     <div class="dprev">${thumb(w, true)}</div>
-    <div><h2 id="dTitle">${esc(w.title)}</h2>
+    <div><p class="kicker">${w.year ? esc(w.year) : ''}</p><h2 id="dTitle">${esc(w.title)}</h2>
       <p class="meta">${esc(authors(w))}</p>
-      <p class="meta">${w.year ? `<span class="year">${esc(w.year)}</span> · ` : ''}${where(w)}</p>
+      <p class="meta">${where(w)}</p>
       <div class="actions">${links}</div>
       ${facetRows}
       ${w.abstract ? `<p class="abstract">${esc(w.abstract)}</p>` : ''}
@@ -183,55 +237,40 @@ function openDetail(id) {
     </div></div>`;
   $('detail').hidden = false;
   history.replaceState(null, '', '#p-' + w.id.slice(0, 8));
-  $('copyCite').onclick = async () => {
-    const { text, html } = citation(w);
-    let ok = false;
-    try {
-      if (window.ClipboardItem && navigator.clipboard?.write) {
-        await navigator.clipboard.write([new ClipboardItem({
-          'text/html': new Blob([html], { type: 'text/html' }),
-          'text/plain': new Blob([text], { type: 'text/plain' })
-        })]);
-      } else { await navigator.clipboard.writeText(text); }
-      ok = true;
-    } catch {}
-    if (!ok) {
-      // Repli (page en http) : on sélectionne la référence mise en forme et on la copie, italique compris.
-      const box = $('citeText');
-      const r = document.createRange(); r.selectNodeContents(box);
-      const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r);
-      try { ok = document.execCommand('copy'); } catch {}
-      sel.removeAllRanges();
-    }
-    $('copyCite').textContent = ok ? 'Référence APA copiée' : 'Sélectionnez la référence ci-dessous';
-  };
+  $('copyCite').onclick = () => copyCitation(w, $('copyCite'), $('citeText'));
 }
 function closeDetail() { $('detail').hidden = true; history.replaceState(null, '', location.pathname); }
 
 document.addEventListener('click', e => {
-  const fb = e.target.closest('[data-v]');
+  const tl = e.target.closest('[data-theme]');
+  if (tl) { const id = tl.dataset.theme || null; theme = theme === id ? null : id; render(); $('list').scrollIntoView({ block: 'nearest' }); return; }
+  const cp = e.target.closest('[data-copy]');
+  if (cp) { const w = works.find(x => x.id === cp.dataset.copy); if (w) copyCitation(w, cp, $('apa-' + w.id)); return; }
+  const ch = e.target.closest('[data-chip]');
+  if (ch) { if (ch.dataset.chip === 'themes') theme = null; else sel.get(ch.dataset.chip)?.delete(ch.dataset.v); render(); return; }
+  const fb = e.target.closest('[data-f][data-v]');
   if (fb) {
     const k = fb.dataset.f, id = fb.dataset.v;
     if (!sel.has(k)) sel.set(k, new Set());
     const s = sel.get(k);
-    const multi = e.metaKey || e.ctrlKey || e.shiftKey || fb.closest('#chips');
-    if (multi) { s.has(id) ? s.delete(id) : s.add(id); }       // ⌘/Ctrl/Maj-clic (ou pastille) : ajoute ou retire
-    else if (s.has(id) && s.size === 1) { s.clear(); }          // clic sur la seule valeur choisie : la retire
-    else { s.clear(); s.add(id); }                              // clic simple : remplace la sélection de cette facette
+    if (e.metaKey || e.ctrlKey || e.shiftKey) { s.has(id) ? s.delete(id) : s.add(id); }
+    else if (s.has(id) && s.size === 1) { s.clear(); }
+    else { s.clear(); s.add(id); }
     render(); return;
   }
   const more = e.target.closest('[data-more]');
   if (more) { const k = more.dataset.more; expanded.has(k) ? expanded.delete(k) : expanded.add(k); renderFacets(); return; }
-  const it = e.target.closest('.item');
-  if (it) { openDetail(it.dataset.id); return; }
+  if (e.target.closest('a')) return;
+  const card = e.target.closest('.card');
+  if (card) { openDetail(card.dataset.id); return; }
   if (e.target.closest('[data-close]')) closeDetail();
 });
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && !$('detail').hidden) closeDetail();
-  if (e.key === 'Enter' && e.target.classList?.contains('item')) openDetail(e.target.dataset.id);
+  if (e.key === 'Enter' && e.target.classList?.contains('card')) openDetail(e.target.dataset.id);
 });
-$('q').addEventListener('input', e => { q = fold(e.target.value.trim()); renderList(); renderFacets(); });
-$('reset').onclick = () => { sel.clear(); q = ''; $('q').value = ''; render(); };
+$('q').addEventListener('input', e => { q = fold(e.target.value.trim()); render(); });
+$('reset').onclick = () => { sel.clear(); theme = null; q = ''; $('q').value = ''; render(); };
 $('toggleFacets').onclick = () => $('facets').classList.toggle('open');
 
 async function load() {
@@ -242,7 +281,7 @@ async function load() {
     sb.from('pub_work_facets').select('work_id,value_id').range(0, 19999)
   ]);
   const err = [w, f, v, l].find(r => r.error);
-  if (err) { $('count').textContent = 'Les publications n\'ont pas pu être chargées.'; console.error(err.error); return; }
+  if (err) { $('count').textContent = "Les publications n'ont pas pu être chargées."; console.error(err.error); return; }
   works = w.data; facets = f.data;
   v.data.forEach(x => values.set(x.id, x));
   l.data.forEach(x => { if (!byWork.has(x.work_id)) byWork.set(x.work_id, []); byWork.get(x.work_id).push(x.value_id); });
