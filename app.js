@@ -122,7 +122,18 @@ function openDetail(id) {
   $('detail').hidden = false;
   history.replaceState(null, '', '#p-' + w.id.slice(0, 8));
   $('copyCite').onclick = async () => {
-    try { await navigator.clipboard.writeText(citation(w)); $('copyCite').textContent = 'Référence copiée'; } catch { $('copyCite').textContent = 'Copie impossible'; }
+    const text = citation(w);
+    let ok = false;
+    try { await navigator.clipboard.writeText(text); ok = true; } catch {}
+    if (!ok) {
+      // Repli pour les pages non sécurisées (http) : copie par sélection d'un champ caché.
+      const ta = document.createElement('textarea');
+      ta.value = text; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      try { ok = document.execCommand('copy'); } catch {}
+      ta.remove();
+    }
+    $('copyCite').textContent = ok ? 'Référence copiée' : 'Sélectionnez la référence ci-dessous';
   };
 }
 function closeDetail() { $('detail').hidden = true; history.replaceState(null, '', location.pathname); }
