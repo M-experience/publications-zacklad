@@ -18,6 +18,9 @@ button{font:inherit;cursor:pointer}
 .brand img{width:44px;height:44px;border-radius:11px;flex:none}
 .brand b{display:block;font-size:20px;font-weight:800}
 .brand small{display:block;font-size:14px;color:var(--mute)}
+.glos{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:999px;background:#6a4fc8;color:#fff;text-decoration:none;font-weight:600;font-size:15px;white-space:nowrap}
+.glos:hover{background:#5a3fb8}
+.glos:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .search{flex:1 1 300px;max-width:420px}
 .search input{width:100%;font:16px Inter,sans-serif;padding:12px 18px;border:1px solid var(--line);border-radius:999px;background:var(--bg);color:var(--ink)}
 .search input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}

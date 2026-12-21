@@ -9,16 +9,16 @@ const fold = s => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '
 
 // Apparence des thèmes (clé = slug de la valeur dans la facette « themes »).
 const THEMES = {
-  'theorie-du-document': { name: 'Théorie du document', desc: "Documents pour l'action, documentarisation.", c: '#2559c4', icon: 'M7 3h7l4 4v14H7zM14 3v4h4M10 12h5M10 16h5' },
-  'systemes-organisation-connaissances': { name: 'Organisation des connaissances', desc: "Systèmes d'organisation des connaissances, web socio-sémantique.", c: '#1d64a8', icon: 'M12 5a2 2 0 1 0 0 .1M5 18a2 2 0 1 0 0 .1M19 18a2 2 0 1 0 0 .1M12 7v4M12 11l-6 5M12 11l6 5' },
-  'stc': { name: 'Transactions coopératives', desc: 'Sémiotique des transactions coopératives (STC).', c: '#6a4fc8', icon: 'M4 9h13l-3-3M20 15H7l3 3' },
-  'design-collaboratif': { name: 'Design collaboratif', desc: "Laboratoires d'innovation, recherche-intervention.", c: '#d4483d', icon: 'M4 20l4-1 11-11-3-3L5 16zM14 7l3 3' },
-  'gestion-connaissances': { name: 'Gestion des connaissances', desc: 'Ingénierie et capitalisation des connaissances.', c: '#f2b33d', ink: true, icon: 'M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9V16h7v-2.1A6 6 0 0 0 12 3z' },
-  'socio-economie-services': { name: 'Socio-économie des services', desc: 'Économie de la fonctionnalité, création de valeur.', c: '#a63d74', icon: 'M4 10l2-5h12l2 5M4 10v9h16v-9M4 10h16M9 19v-5h6v5' },
-  'humanites-numeriques': { name: 'Humanités numériques', desc: 'Éthique, intelligence artificielle, données.', c: '#3a4a6b', icon: 'M8 8h8v8H8zM12 3v5M12 16v5M3 12h5M16 12h5' }
+  'theorie-du-document': { name: 'Théorie du document', desc: "Documents pour l'action, documentarisation.", c: '#2559c4', icon: '<path d=\'M15 12h-5\' /> <path d=\'M15 8h-5\' /> <path d=\'M19 17V5a2 2 0 0 0-2-2H4\' /> <path d=\'M8 21h12a2 2 0 0 0 2-2v-1a1 1 0 0 0-1-1H11a1 1 0 0 0-1 1v1a2 2 0 1 1-4 0V5a2 2 0 1 0-4 0v2a1 1 0 0 0 1 1h3\' />' },
+  'systemes-organisation-connaissances': { name: 'Organisation des connaissances', desc: "Systèmes d'organisation des connaissances, web socio-sémantique.", c: '#1d64a8', icon: '<rect x=\'16\' y=\'16\' width=\'6\' height=\'6\' rx=\'1\' /> <rect x=\'2\' y=\'16\' width=\'6\' height=\'6\' rx=\'1\' /> <rect x=\'9\' y=\'2\' width=\'6\' height=\'6\' rx=\'1\' /> <path d=\'M5 16v-3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3\' /> <path d=\'M12 12V8\' />' },
+  'stc': { name: 'Transactions coopératives', desc: 'Sémiotique des transactions coopératives (STC).', c: '#6a4fc8', icon: '<path d=\'m11 17 2 2a1 1 0 1 0 3-3\' /> <path d=\'m14 14 2.5 2.5a1 1 0 1 0 3-3l-3.88-3.88a3 3 0 0 0-4.24 0l-.88.88a1 1 0 1 1-3-3l2.81-2.81a5.79 5.79 0 0 1 7.06-.87l.47.28a2 2 0 0 0 1.42.25L21 4\' /> <path d=\'m21 3 1 11h-2\' /> <path d=\'M3 3 2 14l6.5 6.5a1 1 0 1 0 3-3\' /> <path d=\'M3 4h8\' />' },
+  'design-collaboratif': { name: 'Design collaboratif', desc: "Laboratoires d'innovation, recherche-intervention.", c: '#d4483d', icon: '<path d=\'M13 7 8.7 2.7a2.41 2.41 0 0 0-3.4 0L2.7 5.3a2.41 2.41 0 0 0 0 3.4L7 13\' /> <path d=\'m8 6 2-2\' /> <path d=\'m18 16 2-2\' /> <path d=\'m17 11 4.3 4.3c.94.94.94 2.46 0 3.4l-2.6 2.6c-.94.94-2.46.94-3.4 0L11 17\' /> <path d=\'M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z\' /> <path d=\'m15 5 4 4\' />' },
+  'gestion-connaissances': { name: 'Gestion des connaissances', desc: 'Ingénierie et capitalisation des connaissances.', c: '#f2b33d', ink: true, icon: '<path d=\'M12 18V5\' /> <path d=\'M15 13a4.17 4.17 0 0 1-3-4 4.17 4.17 0 0 1-3 4\' /> <path d=\'M17.707 6.294A3 3 0 1 0 12 5a3 3 0 1 0-5.707 1.294\' /> <path d=\'M17.996 5.125a4 4 0 0 1 2.526 5.77\' /> <path d=\'M18 18a4 4 0 0 0 2-7.465\' /> <path d=\'M19.967 17.482a4 4 0 1 1-7.967.517 4 4 0 1 1-7.967-.517\' /> <path d=\'M6 18a4 4 0 0 1-2-7.465\' /> <path d=\'M6.004 5.125a4 4 0 0 0-2.526 5.77\' />' },
+  'socio-economie-services': { name: 'Socio-économie des services', desc: 'Économie de la fonctionnalité, création de valeur.', c: '#a63d74', icon: '<path d=\'M11 15h2a2 2 0 1 0 0-4h-3c-.6 0-1.1.2-1.4.6L3 17\' /> <path d=\'m7 21 1.6-1.4c.3-.4.8-.6 1.4-.6h4c1.1 0 2.1-.4 2.8-1.2l4.6-4.4a2 2 0 0 0-2.75-2.91l-4.2 3.9\' /> <path d=\'m2 16 6 6\' /> <circle cx=\'16\' cy=\'9\' r=\'2.9\' /> <circle cx=\'6\' cy=\'5\' r=\'3\' />' },
+  'humanites-numeriques': { name: 'Humanités numériques', desc: 'Éthique, intelligence artificielle, données.', c: '#3a4a6b', icon: '<path d=\'M12 8V4H8\' /> <rect width=\'16\' height=\'12\' x=\'4\' y=\'8\' rx=\'2\' /> <path d=\'M2 14h2\' /> <path d=\'M20 14h2\' /> <path d=\'M15 13v2\' /> <path d=\'M9 13v2\' />' }
 };
-const ALL_ICON = 'M4 5h7v7H4zM13 5h7v7h-7zM4 14h7v6H4zM13 14h7v6h-7z';
-const svg = d => `<svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+const ALL_ICON = '<rect width=\"8\" height=\"18\" x=\"3\" y=\"3\" rx=\"1\" /> <path d=\"M7 3v18\" /> <path d=\"M20.4 18.9c.2.5-.1 1.1-.6 1.3l-1.9.7c-.5.2-1.1-.1-1.3-.6L11.1 5.1c-.2-.5.1-1.1.6-1.3l1.9-.7c.5-.2 1.1.1 1.3.6Z\" />';
+const svg = d => `<svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 
 // Critères pour affiner, dans cet ordre ; « periode » est calculée à partir de l'année.
 const ASIDE = ['type', 'periode', 'concepts', 'support', 'coauteurs', 'langue', 'statut'];
@@ -252,7 +252,7 @@ document.addEventListener('click', e => {
   const dd = e.target.closest('[data-dd]');
   if (dd) { openKey = openKey === dd.dataset.dd ? null : dd.dataset.dd; renderFacets(); return; }
   const tl = e.target.closest('[data-theme]');
-  if (tl) { const id = tl.dataset.theme || null; theme = theme === id ? null : id; render(); $('list').scrollIntoView({ block: 'nearest' }); return; }
+  if (tl) { const id = tl.dataset.theme || null; theme = theme === id ? null : id; render(); return; }
   const ap = e.target.closest('[data-apa]');
   if (ap) { const box = $('apa-' + ap.dataset.apa); box.hidden = !box.hidden; ap.setAttribute('aria-expanded', !box.hidden); ap.textContent = box.hidden ? 'Voir la référence APA' : 'Masquer la référence APA'; return; }
   const cp = e.target.closest('[data-copy]');
