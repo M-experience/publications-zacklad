@@ -8,7 +8,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 const fold = s => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
 // Facettes affichées dans le panneau, dans cet ordre (le statut est masqué tant que tout est « publié »).
-const SHOWN = ['type', 'annee', 'support', 'coauteurs', 'concepts', 'themes', 'langue', 'statut'];
+const SHOWN = ['themes', 'type', 'annee', 'concepts', 'support', 'coauteurs', 'langue', 'statut'];
 const LIMIT = 8;
 
 let works = [], facets = [], values = new Map(), byWork = new Map();
@@ -51,7 +51,7 @@ function matches(w, skipKey) {
 }
 
 function renderFacets() {
-  const html = facets.filter(f => SHOWN.includes(f.key)).map(f => {
+  const html = facets.filter(f => SHOWN.includes(f.key)).sort((a, b) => SHOWN.indexOf(a.key) - SHOWN.indexOf(b.key)).map(f => {
     const counts = new Map();
     for (const w of works) if (matches(w, f.key)) for (const v of vals(w, f.key)) counts.set(v.id, (counts.get(v.id) || 0) + 1);
     const chosen = sel.get(f.key) || new Set();
@@ -59,11 +59,11 @@ function renderFacets() {
     if (!list.length) return '';
     if (f.key === 'statut' && list.length === 1 && !chosen.size) return '';
     list.sort((a, b) => f.key === 'annee' ? b.label.localeCompare(a.label)
-      : ['type', 'statut', 'langue'].includes(f.key) ? a.sort - b.sort
+      : ['type', 'statut', 'langue', 'themes'].includes(f.key) ? a.sort - b.sort
       : (counts.get(b.id) || 0) - (counts.get(a.id) || 0) || a.label.localeCompare(b.label, 'fr'));
     const all = expanded.has(f.key);
     const shown = all ? list : list.slice(0, LIMIT);
-    return `<details class="facet" ${['type', 'annee'].includes(f.key) || chosen.size ? 'open' : ''}>
+    return `<details class="facet" ${['themes', 'type', 'annee'].includes(f.key) || chosen.size ? 'open' : ''}>
       <summary>${esc(f.label)}</summary>
       <ul>${shown.map(v => `<li><button data-v="${esc(v.id)}" data-f="${esc(f.key)}" aria-pressed="${chosen.has(v.id)}"><span>${esc(v.label)}</span><span class="n">${counts.get(v.id) || 0}</span></button></li>`).join('')}</ul>
       ${list.length > LIMIT ? `<button class="more" data-more="${esc(f.key)}">${all ? 'Moins' : 'Voir les ' + list.length}</button>` : ''}
@@ -78,7 +78,10 @@ function renderList() {
   const res = works.filter(w => matches(w));
   $('count').innerHTML = `<b>${res.length}</b> publication${res.length > 1 ? 's' : ''}${res.length !== works.length ? ' sur ' + works.length : ''}`;
   $('list').innerHTML = res.map(w => {
-    const tags = [...vals(w, 'type'), ...vals(w, 'concepts'), ...vals(w, 'themes')].map(v => `<span class="tag">${esc(v.label)}</span>`).join('');
+    const short = l => l.replace(/\s*\(.*\)\s*$/, '');
+    const tags = [...vals(w, 'themes').map(v => `<span class="tag theme">${esc(short(v.label))}</span>`),
+                  ...vals(w, 'concepts').map(v => `<span class="tag">${esc(v.label)}</span>`),
+                  ...vals(w, 'type').map(v => `<span class="tag">${esc(v.label)}</span>`)].join('');
     return `<li class="item" tabindex="0" data-id="${esc(w.id)}">
       <div class="thumb">${thumb(w)}</div>
       <div><h2>${esc(w.title)}</h2>
