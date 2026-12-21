@@ -91,5 +91,22 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="admin.js?v=8"></script>
+<script>
+/* Si le navigateur affiche une copie ancienne de cette page, on charge la version en ligne. */
+(function () {
+  try {
+    var mine = (document.querySelector('script[src*="?v="]') || {}).src || '';
+    var v = (mine.match(/\?v=(\w+)/) || [])[1];
+    if (!v) return;
+    fetch(location.pathname + '?fresh=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (t) {
+      var m = t.match(/\.js\?v=(\w+)/);
+      if (m && m[1] !== v && sessionStorage.getItem('reloadedFor') !== m[1]) {
+        sessionStorage.setItem('reloadedFor', m[1]);
+        location.replace(location.pathname + '?v=' + m[1] + location.hash);
+      }
+    }).catch(function () {});
+  } catch (e) {}
+})();
+</script>
 </body>
 </html>
