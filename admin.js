@@ -54,7 +54,8 @@ function renderList() {
       <div class="title" draggable="true">${esc(w.title)}${w.container ? ` <small>· ${esc(w.container)}</small>` : ''}</div>
       <div class="ctl">
         ${[1, 2, 3].map(i => `<button class="imp" data-i="${i}" aria-pressed="${w.importance === i}" title="Importance ${i}">${i}</button>`).join('')}
-        <button class="eye" data-eye aria-pressed="${!!w.is_public}" title="${w.is_public ? 'Visible sur le site : cliquer pour masquer' : 'Masqué : cliquer pour rendre visible'}">👁</button>
+        <button class="vis" data-vis aria-pressed="${!!w.is_public}" title="${w.is_public ? 'Visible sur le site : cliquer pour masquer' : 'Masqué sur le site : cliquer pour rendre visible'}">${w.is_public ? 'Visible' : 'Masqué'}</button>
+        <button class="eye" data-eye title="Aperçu de la fiche" aria-label="Aperçu de la fiche"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></svg></button>
         <span class="year">${esc(w.year ?? '')}</span>
       </div>
       <div class="pills">${themes.map(v => { const [name, c, ink] = look(v);
@@ -82,6 +83,7 @@ async function update(w, patch) {
 }
 
 document.addEventListener('click', e => {
+  if (e.target.closest('[data-close]')) { $('prev').hidden = true; return; }
   const g = e.target.closest('[data-g]');
   if (g) { current = g.dataset.g; render(); $('list').parentElement.scrollTop = 0; return; }
   const row = e.target.closest('[data-w]'); if (!row) return;
@@ -90,7 +92,8 @@ document.addEventListener('click', e => {
   if (t) { setTheme(w.id, t.dataset.t, !has(w.id, t.dataset.t)); return; }
   const imp = e.target.closest('[data-i]');
   if (imp) { const i = +imp.dataset.i; update(w, { importance: w.importance === i ? null : i }); return; }
-  if (e.target.closest('[data-eye]')) update(w, { is_public: !w.is_public, needs_review: w.is_public ? w.needs_review : false });
+  if (e.target.closest('[data-eye]')) { preview(w); return; }
+  if (e.target.closest('[data-vis]')) update(w, { is_public: !w.is_public, needs_review: w.is_public ? w.needs_review : false });
 });
 
 // Glisser un texte sur un thème de la colonne de gauche.
@@ -107,11 +110,32 @@ document.addEventListener('drop', e => {
   const wid = e.dataTransfer.getData('text/plain'); if (wid) setTheme(wid, g.dataset.g, true);
 });
 
+function preview(w) {
+  const who = (w.creators || []).filter(c => !c.creatorType || c.creatorType === 'author')
+    .map(c => c.name || [c.firstName, c.lastName].filter(Boolean).join(' ')).join(', ');
+  const where = [w.container, w.volume && 'vol. ' + w.volume, w.issue && 'n° ' + w.issue, w.pages && 'p. ' + w.pages, w.publisher].filter(Boolean).join(', ');
+  const th = themes.filter(v => has(w.id, v.id)).map(v => { const [n, c, ink] = look(v); return `<span class="tagp" style="background:${c};${ink ? 'color:#14213d' : ''}">${esc(n)}</span>`; }).join('');
+  const link = w.url || (w.doi ? 'https://doi.org/' + w.doi : '');
+  $('pBody').innerHTML = `<div class="pgrid">
+      <div class="pthumb">${w.thumb_url ? `<img src="${esc(w.thumb_url)}" alt="">` : '<div class="pnone">Pas de vignette</div>'}</div>
+      <div>
+        <p class="pkick">${esc(w.year ?? '')}${w.is_public ? '' : ' · <b>masqué sur le site</b>'}${w.needs_review ? ' · à vérifier' : ''}</p>
+        <h2 id="pTitle">${esc(w.title)}</h2>
+        ${who ? `<p class="pwho">${esc(who)}</p>` : ''}
+        ${where ? `<p class="pwhere"><i>${esc(where)}</i></p>` : ''}
+        <div class="pills">${th || '<span class="pwho">Aucun thème</span>'}</div>
+        <div class="pact">${link ? `<a class="primary" href="${esc(link)}" target="_blank" rel="noopener">Lire en ligne</a>` : ''}${w.is_public ? `<a class="second" href="./#p-${w.id.slice(0, 8)}" target="_blank" rel="noopener">Voir sur le site</a>` : ''}</div>
+        ${w.abstract ? `<p class="pabs">${esc(w.abstract)}</p>` : ''}
+      </div></div>`;
+  $('prev').hidden = false; $('prev').querySelector('.close').focus();
+}
+document.addEventListener('keydown', e => { if (e.key === 'Escape') $('prev').hidden = true; });
+
 $('q').addEventListener('input', e => { q = fold(e.target.value.trim()); renderList(); });
 
 async function load() {
   const [w, v, l] = await Promise.all([
-    sb.from('pub_works').select('id,title,year,container,importance,is_public,needs_review').range(0, 4999),
+    sb.from('pub_works').select('id,title,year,container,importance,is_public,needs_review,thumb_url,url,doi,abstract,creators,item_type,volume,issue,pages,publisher').range(0, 4999),
     sb.from('pub_facet_values').select('id,slug,label,sort').eq('facet_key', 'themes').order('sort'),
     sb.from('pub_work_facets').select('work_id,value_id').range(0, 19999)
   ]);

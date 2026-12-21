@@ -8,7 +8,7 @@
 <link rel="icon" href="icon-192.png" sizes="192x192" type="image/png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="admin.css?v=1">
+<link rel="stylesheet" href="admin.css?v=2">
 </head>
 <body>
 <header class="top">
@@ -40,14 +40,22 @@
       <input id="q" type="search" placeholder="Rechercher un texte" autocomplete="off">
       <span id="count" class="count"></span>
     </div>
-    <p class="legend">Thèmes : cliquez une pastille pour ajouter ou retirer le thème. <b>Importance</b> 1 · 2 · 3 : ordre d'affichage sur le site (1 en premier, puis 2, puis 3, puis sans niveau ; à niveau égal, le plus récent d'abord). L'œil rend le texte visible ou masqué sur le site.</p>
+    <p class="legend">Thèmes : cliquez une pastille pour ajouter ou retirer le thème. <b>Importance</b> 1 · 2 · 3 : ordre d'affichage sur le site (1 en premier, puis 2, puis 3, puis sans niveau ; à niveau égal, le plus récent d'abord). « Visible » / « Masqué » : présence sur le site. L'œil ouvre un aperçu de la fiche.</p>
     <div id="list" class="list"></div>
   </section>
 </main>
 
+<div id="prev" class="prev" hidden>
+  <div class="prev-back" data-close></div>
+  <article class="prev-card" role="dialog" aria-modal="true" aria-labelledby="pTitle">
+    <button class="close" data-close aria-label="Fermer">×</button>
+    <div id="pBody"></div>
+  </article>
+</div>
+
 <div id="toast" class="toast" role="status" hidden></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="admin.js?v=1"></script>
+<script src="admin.js?v=2"></script>
 </body>
 </html>
