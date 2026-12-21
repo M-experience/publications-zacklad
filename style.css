@@ -82,7 +82,8 @@ button{font:inherit;cursor:pointer}
 .apa{margin:0;padding:10px 12px;background:var(--soft);border-radius:8px;font-size:13px;line-height:1.5;overflow-wrap:anywhere}
 .tags{display:flex;flex-wrap:wrap;gap:6px}
 .tag{font-size:12px;padding:2px 8px;border-radius:999px;color:#fff;font-weight:600}
-.acts{display:flex;gap:16px;font-size:14px;font-weight:600}
+.apa[hidden]{display:none}
+.acts{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:auto;font-size:14px;font-weight:600}
 .acts a,.acts button{background:none;border:0;padding:6px 0;color:var(--acc);text-decoration:underline;text-underline-offset:3px}
 .empty{color:var(--mute)}
 

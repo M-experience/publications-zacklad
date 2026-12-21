@@ -125,9 +125,9 @@ function renderList() {
       <div class="head"><div class="thumb">${thumb(w)}</div>
         <div><p class="kicker">${w.year ? esc(w.year) + ' · ' : ''}${esc(type ? type.label : '')}</p>
         <h3>${esc(w.title)}</h3><p class="who">${esc(authors(w))}</p></div></div>
-      <p class="apa" id="apa-${esc(w.id)}">${citation(w).html}</p>
+      <p class="apa" id="apa-${esc(w.id)}" hidden>${citation(w).html}</p>
       <div class="tags">${tags}</div>
-      <div class="acts">${w.url ? `<a href="${esc(w.url)}" target="_blank" rel="noopener">Lire en ligne</a>` : ''}<button data-copy="${esc(w.id)}">Copier la référence</button></div>
+      <div class="acts">${w.url ? `<a href="${esc(w.url)}" target="_blank" rel="noopener">Lire en ligne</a>` : ''}<button data-apa="${esc(w.id)}" aria-expanded="false">Voir la référence APA</button><button data-copy="${esc(w.id)}">Copier la référence</button></div>
     </article>`;
   }).join('') || '<p class="empty">Aucune publication ne correspond.</p>';
   const chips = [];
@@ -148,6 +148,7 @@ async function copyCitation(w, btn, box) {
     ok = true;
   } catch {}
   if (!ok && box) {
+    box.hidden = false;
     const r = document.createRange(); r.selectNodeContents(box);
     const s = getSelection(); s.removeAllRanges(); s.addRange(r);
     try { ok = document.execCommand('copy'); } catch {}
@@ -252,6 +253,8 @@ document.addEventListener('click', e => {
   if (dd) { openKey = openKey === dd.dataset.dd ? null : dd.dataset.dd; renderFacets(); return; }
   const tl = e.target.closest('[data-theme]');
   if (tl) { const id = tl.dataset.theme || null; theme = theme === id ? null : id; render(); $('list').scrollIntoView({ block: 'nearest' }); return; }
+  const ap = e.target.closest('[data-apa]');
+  if (ap) { const box = $('apa-' + ap.dataset.apa); box.hidden = !box.hidden; ap.setAttribute('aria-expanded', !box.hidden); ap.textContent = box.hidden ? 'Voir la référence APA' : 'Masquer la référence APA'; return; }
   const cp = e.target.closest('[data-copy]');
   if (cp) { const w = works.find(x => x.id === cp.dataset.copy); if (w) copyCitation(w, cp, $('apa-' + w.id)); return; }
   const ch = e.target.closest('[data-chip]');
