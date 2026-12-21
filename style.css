@@ -30,6 +30,7 @@ button{font:inherit;cursor:pointer}
 .facet li button:hover{background:var(--soft)}
 .facet li button[aria-pressed=true]{background:var(--chip);color:var(--acc);font-weight:600}
 .facet li .n{color:var(--mute);font-variant-numeric:tabular-nums;font-size:14px}
+.hint{font-size:13px;color:var(--mute);margin:14px 0 0}
 .facet .more{background:none;border:0;color:var(--acc);padding:6px;font-size:14px}
 
 .bar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}

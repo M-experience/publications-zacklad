@@ -70,7 +70,7 @@ function renderFacets() {
     </details>`;
   }).join('');
   const open = new Set([...document.querySelectorAll('.facet[open] summary')].map(s => s.textContent));
-  $('facets').innerHTML = html;
+  $('facets').innerHTML = html + '<p class="hint">Clic : une seule valeur par filtre. ⌘-clic (Ctrl-clic sous Windows) ou Maj-clic : plusieurs valeurs.</p>';
   if (open.size) document.querySelectorAll('.facet summary').forEach(s => { if (open.has(s.textContent)) s.parentElement.open = true; });
 }
 
@@ -212,7 +212,11 @@ document.addEventListener('click', e => {
   if (fb) {
     const k = fb.dataset.f, id = fb.dataset.v;
     if (!sel.has(k)) sel.set(k, new Set());
-    const s = sel.get(k); s.has(id) ? s.delete(id) : s.add(id);
+    const s = sel.get(k);
+    const multi = e.metaKey || e.ctrlKey || e.shiftKey || fb.closest('#chips');
+    if (multi) { s.has(id) ? s.delete(id) : s.add(id); }       // ⌘/Ctrl/Maj-clic (ou pastille) : ajoute ou retire
+    else if (s.has(id) && s.size === 1) { s.clear(); }          // clic sur la seule valeur choisie : la retire
+    else { s.clear(); s.add(id); }                              // clic simple : remplace la sélection de cette facette
     render(); return;
   }
   const more = e.target.closest('[data-more]');
