@@ -8,7 +8,7 @@
 <link rel="icon" href="icon-192.png" sizes="192x192" type="image/png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="admin.css?v=2">
+<link rel="stylesheet" href="admin.css?v=3">
 </head>
 <body>
 <header class="top">
@@ -39,8 +39,10 @@
     <div class="bar">
       <input id="q" type="search" placeholder="Rechercher un texte" autocomplete="off">
       <span id="count" class="count"></span>
+      <button id="undo" class="link" hidden>Annuler</button>
+      <button id="save" class="savebtn" disabled title="Enregistrer les modifications (⌘S)">Enregistré</button>
     </div>
-    <p class="legend">Thèmes : cliquez une pastille pour ajouter ou retirer le thème. <b>Importance</b> 1 · 2 · 3 : ordre d'affichage sur le site (1 en premier, puis 2, puis 3, puis sans niveau ; à niveau égal, le plus récent d'abord). « Visible » / « Masqué » : présence sur le site. L'œil ouvre un aperçu de la fiche.</p>
+    <p class="legend">Thèmes : cliquez une pastille pour ajouter ou retirer le thème. Les changements restent en attente (bord orange) jusqu'à « Enregistrer » (⌘S). <b>Importance</b> 1 · 2 · 3 : ordre d'affichage sur le site (1 en premier, puis 2, puis 3, puis sans niveau ; à niveau égal, le plus récent d'abord). « Visible » / « Masqué » : présence sur le site. L'œil ouvre un aperçu de la fiche.</p>
     <div id="list" class="list"></div>
   </section>
 </main>
@@ -56,6 +58,6 @@
 <div id="toast" class="toast" role="status" hidden></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="admin.js?v=2"></script>
+<script src="admin.js?v=3"></script>
 </body>
 </html>

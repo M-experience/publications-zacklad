@@ -91,3 +91,7 @@ a.primary{color:#fff}
   .side{border-right:0;border-bottom:1px solid var(--line);max-height:none}
   .row{grid-template-columns:minmax(0,1fr)}.ctl{grid-row:auto}
 }
+.savebtn{min-height:38px;padding:0 16px;border-radius:9px;border:0;background:var(--acc);color:#fff;font-weight:600;white-space:nowrap}
+.savebtn:disabled{background:var(--soft);color:var(--mute);cursor:default}
+.row.dirty{box-shadow:inset 4px 0 0 #d97706;background:light-dark(#fff8ee,#2a2112)}
+.pill[data-p]{outline:2px dashed #d97706;outline-offset:1px}

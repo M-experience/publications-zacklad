@@ -50,37 +50,70 @@ function renderGroups() {
 function renderList() {
   const list = shown();
   $('count').textContent = list.length + ' texte' + (list.length > 1 ? 's' : '');
-  $('list').innerHTML = list.map(w => `<div class="row${w.is_public ? '' : ' hidden-w'}" data-w="${w.id}">
+  $('list').innerHTML = list.map(w => { const imp = valD(w, 'importance'), pub = valD(w, 'is_public');
+    return `<div class="row${pub ? '' : ' hidden-w'}${dirty(w.id) ? ' dirty' : ''}" data-w="${w.id}">
       <div class="title" draggable="true">${esc(w.title)}${w.container ? ` <small>· ${esc(w.container)}</small>` : ''}</div>
       <div class="ctl">
-        ${[1, 2, 3].map(i => `<button class="imp" data-i="${i}" aria-pressed="${w.importance === i}" title="Importance ${i}">${i}</button>`).join('')}
-        <button class="vis" data-vis aria-pressed="${!!w.is_public}" title="${w.is_public ? 'Visible sur le site : cliquer pour masquer' : 'Masqué sur le site : cliquer pour rendre visible'}">${w.is_public ? 'Visible' : 'Masqué'}</button>
+        ${[1, 2, 3].map(i => `<button class="imp" data-i="${i}" aria-pressed="${imp === i}" title="Importance ${i}">${i}</button>`).join('')}
+        <button class="vis" data-vis aria-pressed="${!!pub}" title="${pub ? 'Visible sur le site : cliquer pour masquer' : 'Masqué sur le site : cliquer pour rendre visible'}">${pub ? 'Visible' : 'Masqué'}</button>
         <button class="eye" data-eye title="Aperçu de la fiche" aria-label="Aperçu de la fiche"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></svg></button>
         <span class="year">${esc(w.year ?? '')}</span>
       </div>
       <div class="pills">${themes.map(v => { const [name, c, ink] = look(v);
-        return `<button class="pill${ink ? ' ink' : ''}" data-t="${v.id}" aria-pressed="${has(w.id, v.id)}" style="--c:${c}">${esc(name)}</button>`; }).join('')}</div>
-    </div>`).join('') || '<p class="empty">Aucun texte ici.</p>';
+        return `<button class="pill${ink ? ' ink' : ''}" data-t="${v.id}" aria-pressed="${hasD(w.id, v.id)}"${pendL.has(key(w.id, v.id)) ? ' data-p="1"' : ''} style="--c:${c}">${esc(name)}</button>`; }).join('')}</div>
+    </div>`; }).join('') || '<p class="empty">Aucun texte ici.</p>';
 }
 function render() { renderGroups(); renderList(); }
 
-async function setTheme(wid, vid, on) {
-  if (has(wid, vid) === on) return;
-  on ? links.add(key(wid, vid)) : links.delete(key(wid, vid)); render();
-  const r = on ? await sb.from('pub_work_facets').insert({ work_id: wid, value_id: vid })
-               : await sb.from('pub_work_facets').delete().eq('work_id', wid).eq('value_id', vid).select();
-  if (!r.error && !on && !r.data?.length) r.error = { message: 'refusé par la base (session expirée ?)' };
-  if (r.error) { on ? links.delete(key(wid, vid)) : links.add(key(wid, vid)); render(); toast('Non enregistré : ' + r.error.message, true); }
-  else toast('Enregistré');
+// Modifications en attente : rien n'est écrit tant qu'on n'a pas cliqué sur « Enregistrer ».
+const pendL = new Map();   // "work|value" -> true (ajouter) / false (retirer)
+const pendW = new Map();   // id -> { importance?, is_public?, needs_review? }
+const hasD = (w, v) => pendL.has(key(w, v)) ? pendL.get(key(w, v)) : has(w, v);
+const valD = (w, f) => { const p = pendW.get(w.id); return p && f in p ? p[f] : w[f]; };
+const dirty = id => pendW.has(id) || [...pendL.keys()].some(k => k.startsWith(id + '|'));
+const nPending = () => pendL.size + pendW.size;
+
+function renderSave() {
+  const n = nPending();
+  $('save').disabled = !n; $('undo').hidden = !n;
+  $('save').textContent = n ? `Enregistrer (${n})` : 'Enregistré';
 }
-async function update(w, patch) {
-  const old = {}; for (const k in patch) old[k] = w[k];
-  Object.assign(w, patch); render();
-  const r = await sb.from('pub_works').update({ ...patch, updated_at: new Date().toISOString() }).eq('id', w.id).select('id');
-  if (!r.error && !r.data?.length) r.error = { message: 'refusé par la base (session expirée ?)' };
-  if (r.error) { Object.assign(w, old); render(); toast('Non enregistré : ' + r.error.message, true); }
-  else toast('Enregistré');
+function setTheme(wid, vid, on) {
+  const k = key(wid, vid);
+  if (has(wid, vid) === on) pendL.delete(k); else pendL.set(k, on);
+  renderList(); renderSave();
 }
+function update(w, patch) {
+  const p = { ...(pendW.get(w.id) || {}), ...patch };
+  for (const f in p) if (p[f] === w[f]) delete p[f];
+  Object.keys(p).length ? pendW.set(w.id, p) : pendW.delete(w.id);
+  renderList(); renderSave();
+}
+async function save() {
+  if (!nPending() || save.busy) return;
+  save.busy = true; $('save').disabled = true; $('save').textContent = 'Enregistrement…';
+  let bad = 0, msg = '';
+  for (const [k, on] of [...pendL]) {
+    const [wid, vid] = k.split('|');
+    const r = on ? await sb.from('pub_work_facets').insert({ work_id: wid, value_id: vid }).select()
+                 : await sb.from('pub_work_facets').delete().eq('work_id', wid).eq('value_id', vid).select();
+    if (!r.error && !r.data?.length) r.error = { message: 'refusé par la base (session expirée ?)' };
+    if (r.error) { bad++; msg = r.error.message; continue; }
+    on ? links.add(k) : links.delete(k); pendL.delete(k);
+  }
+  for (const [id, patch] of [...pendW]) {
+    const r = await sb.from('pub_works').update({ ...patch, updated_at: new Date().toISOString() }).eq('id', id).select('id');
+    if (!r.error && !r.data?.length) r.error = { message: 'refusé par la base (session expirée ?)' };
+    if (r.error) { bad++; msg = r.error.message; continue; }
+    Object.assign(works.find(w => w.id === id), patch); pendW.delete(id);
+  }
+  save.busy = false; render(); renderSave();
+  bad ? toast(`${bad} modification${bad > 1 ? 's' : ''} non enregistrée${bad > 1 ? 's' : ''} : ${msg}`, true) : toast('Modifications enregistrées');
+}
+$('save').onclick = save;
+$('undo').onclick = () => { pendL.clear(); pendW.clear(); render(); renderSave(); };
+document.addEventListener('keydown', e => { if ((e.metaKey || e.ctrlKey) && e.key === 's') { e.preventDefault(); save(); } });
+window.addEventListener('beforeunload', e => { if (nPending()) { e.preventDefault(); e.returnValue = ''; } });
 
 document.addEventListener('click', e => {
   if (e.target.closest('[data-close]')) { $('prev').hidden = true; return; }
@@ -89,11 +122,11 @@ document.addEventListener('click', e => {
   const row = e.target.closest('[data-w]'); if (!row) return;
   const w = works.find(x => x.id === row.dataset.w);
   const t = e.target.closest('[data-t]');
-  if (t) { setTheme(w.id, t.dataset.t, !has(w.id, t.dataset.t)); return; }
+  if (t) { setTheme(w.id, t.dataset.t, !hasD(w.id, t.dataset.t)); return; }
   const imp = e.target.closest('[data-i]');
-  if (imp) { const i = +imp.dataset.i; update(w, { importance: w.importance === i ? null : i }); return; }
+  if (imp) { const i = +imp.dataset.i; update(w, { importance: valD(w, 'importance') === i ? null : i }); return; }
   if (e.target.closest('[data-eye]')) { preview(w); return; }
-  if (e.target.closest('[data-vis]')) update(w, { is_public: !w.is_public, needs_review: w.is_public ? w.needs_review : false });
+  if (e.target.closest('[data-vis]')) { const pub = valD(w, 'is_public'); update(w, pub ? { is_public: false } : { is_public: true, needs_review: false }); };
 });
 
 // Glisser un texte sur un thème de la colonne de gauche.
@@ -114,7 +147,7 @@ function preview(w) {
   const who = (w.creators || []).filter(c => !c.creatorType || c.creatorType === 'author')
     .map(c => c.name || [c.firstName, c.lastName].filter(Boolean).join(' ')).join(', ');
   const where = [w.container, w.volume && 'vol. ' + w.volume, w.issue && 'n° ' + w.issue, w.pages && 'p. ' + w.pages, w.publisher].filter(Boolean).join(', ');
-  const th = themes.filter(v => has(w.id, v.id)).map(v => { const [n, c, ink] = look(v); return `<span class="tagp" style="background:${c};${ink ? 'color:#14213d' : ''}">${esc(n)}</span>`; }).join('');
+  const th = themes.filter(v => hasD(w.id, v.id)).map(v => { const [n, c, ink] = look(v); return `<span class="tagp" style="background:${c};${ink ? 'color:#14213d' : ''}">${esc(n)}</span>`; }).join('');
   const link = w.url || (w.doi ? 'https://doi.org/' + w.doi : '');
   $('pBody').innerHTML = `<div class="pgrid">
       <div class="pthumb">${w.thumb_url ? `<img src="${esc(w.thumb_url)}" alt="">` : '<div class="pnone">Pas de vignette</div>'}</div>
@@ -144,7 +177,7 @@ async function load() {
   works = w.data; themes = v.data;
   const ids = new Set(themes.map(x => x.id));
   links = new Set(l.data.filter(x => ids.has(x.value_id)).map(x => key(x.work_id, x.value_id)));
-  render();
+  render(); renderSave();
 }
 
 async function show(session) {
