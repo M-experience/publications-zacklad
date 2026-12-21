@@ -15,6 +15,9 @@ button{font:inherit;cursor:pointer}
 .top-in{display:flex;gap:24px;align-items:flex-end;justify-content:space-between;flex-wrap:wrap}
 .top h1{font-size:clamp(32px,5vw,50px)}
 .sub{margin:8px 0 0;opacity:.8}
+.brand{display:flex;align-items:center;gap:18px}
+.brand img{width:64px;height:64px;border-radius:15px;flex:none}
+@media(max-width:520px){.brand img{width:48px;height:48px;border-radius:11px}}
 .search{flex:1 1 320px;max-width:520px}
 .search input{width:100%;font-size:16px;padding:13px 16px;border-radius:10px;border:0;background:#fff;color:#14213d}
 .search input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
