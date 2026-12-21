@@ -128,7 +128,7 @@ function renderList() {
         <h3>${esc(w.title)}</h3><p class="who">${esc(authors(w))}</p></div></div>
       <p class="apa" id="apa-${esc(w.id)}" hidden>${citation(w).html}</p>
       <div class="tags">${tags}</div>
-      <div class="acts">${w.url ? `<a href="${esc(w.url)}" target="_blank" rel="noopener">Lire en ligne</a>` : ''}<button data-apa="${esc(w.id)}" aria-expanded="false">Voir la référence APA</button><button data-copy="${esc(w.id)}">Copier la référence</button></div>
+      <div class="acts">${w.pdf_public && w.pdf_url ? `<a href="${esc(w.pdf_url)}" target="_blank" rel="noopener">PDF</a>` : ''}${w.url ? `<a href="${esc(w.url)}" target="_blank" rel="noopener">Lire en ligne</a>` : ''}<button data-apa="${esc(w.id)}" aria-expanded="false">Voir la référence APA</button><button data-copy="${esc(w.id)}">Copier la référence</button></div>
     </article>`;
   }).join('') || '<p class="empty">Aucune publication ne correspond.</p>';
   const chips = [];
@@ -226,7 +226,7 @@ function openDetail(id) {
     const v = vals(w, f.key); return v.length ? `<p class="meta"><b>${esc(f.label)}</b> : ${v.map(x => esc(x.label)).join(', ')}</p>` : '';
   }).join('');
   const links = [
-    w.pdf_public && w.pdf_url ? `<a class="primary" href="${esc(w.pdf_url)}" target="_blank" rel="noopener">Lire le PDF</a>` : '',
+    w.pdf_public && w.pdf_url ? `<a class="primary" href="${esc(w.pdf_url)}" target="_blank" rel="noopener">Lire le PDF</a><a class="second" href="${esc(w.pdf_url)}" download>Télécharger le PDF</a>` : '',
     w.url ? `<a class="${w.pdf_public && w.pdf_url ? 'second' : 'primary'}" href="${esc(w.url)}" target="_blank" rel="noopener">Lire en ligne</a>` : '',
     w.doi && !(w.url || '').includes(w.doi) ? `<a class="second" href="https://doi.org/${esc(w.doi)}" target="_blank" rel="noopener">DOI</a>` : '',
     w.dropbox_url ? `<a class="second" href="${esc(w.dropbox_url)}" target="_blank" rel="noopener">Copie Dropbox</a>` : '',

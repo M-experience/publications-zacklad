@@ -78,6 +78,7 @@ function renderSave() {
   const n = nPending();
   $('save').disabled = !n; $('undo').hidden = !n;
   $('save').textContent = n ? `Enregistrer (${n})` : 'Enregistré';
+  $('floatbar').hidden = !n; $('fbN').textContent = n + ' modification' + (n > 1 ? 's' : '') + ' en attente';
 }
 function setTheme(wid, vid, on) {
   const k = key(wid, vid);
@@ -112,6 +113,8 @@ async function save() {
   bad ? toast(`${bad} modification${bad > 1 ? 's' : ''} non enregistrée${bad > 1 ? 's' : ''} : ${msg}`, true) : toast('Modifications enregistrées');
 }
 $('save').onclick = save;
+$('fbSave').onclick = save;
+$('fbUndo').onclick = () => $('undo').click();
 $('undo').onclick = () => { pendL.clear(); pendW.clear(); render(); renderSave(); };
 document.addEventListener('keydown', e => { if ((e.metaKey || e.ctrlKey) && e.key === 's') { e.preventDefault(); save(); } });
 window.addEventListener('beforeunload', e => { if (nPending()) { e.preventDefault(); e.returnValue = ''; } });
@@ -159,7 +162,7 @@ function preview(w) {
         ${who ? `<p class="pwho">${esc(who)}</p>` : ''}
         ${where ? `<p class="pwhere"><i>${esc(where)}</i></p>` : ''}
         <div class="pills">${th || '<span class="pwho">Aucun thème</span>'}</div>
-        <div class="pact">${link ? `<a class="primary" href="${esc(link)}" target="_blank" rel="noopener">Lire en ligne</a>` : ''}${w.is_public ? `<a class="second" href="./#p-${w.id.slice(0, 8)}" target="_blank" rel="noopener">Voir sur le site</a>` : ''}</div>
+        <div class="pact">${w.pdf_url ? `<a class="primary" href="${esc(w.pdf_url)}" target="_blank" rel="noopener">PDF</a>` : ''}${link ? `<a class="primary" href="${esc(link)}" target="_blank" rel="noopener">Lire en ligne</a>` : ''}${w.is_public ? `<a class="second" href="./#p-${w.id.slice(0, 8)}" target="_blank" rel="noopener">Voir sur le site</a>` : ''}</div>
         ${w.abstract ? `<p class="pabs">${esc(w.abstract)}</p>` : ''}
       </div></div>`;
   $('prev').hidden = false; $('prev').querySelector('.close').focus();
@@ -258,7 +261,7 @@ $('q').addEventListener('input', e => { q = fold(e.target.value.trim()); renderL
 
 async function load() {
   const [w, v, l] = await Promise.all([
-    sb.from('pub_works').select('id,title,year,container,zotero_keys,importance,is_public,needs_review,thumb_url,url,doi,abstract,creators,item_type,volume,issue,pages,publisher').range(0, 4999),
+    sb.from('pub_works').select('id,title,year,container,zotero_keys,pdf_url,importance,is_public,needs_review,thumb_url,url,doi,abstract,creators,item_type,volume,issue,pages,publisher').range(0, 4999),
     sb.from('pub_facet_values').select('id,slug,label,sort').eq('facet_key', 'themes').order('sort'),
     sb.from('pub_work_facets').select('work_id,value_id').range(0, 19999)
   ]);
