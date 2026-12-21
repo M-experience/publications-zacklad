@@ -128,7 +128,7 @@ function renderList() {
         <h3>${esc(w.title)}</h3><p class="who">${esc(authors(w))}</p></div></div>
       <p class="apa" id="apa-${esc(w.id)}" hidden>${citation(w).html}</p>
       <div class="tags">${tags}</div>
-      <div class="acts">${w.pdf_public && w.pdf_url ? `<a href="${esc(w.pdf_url)}" target="_blank" rel="noopener">PDF</a>` : ''}${w.url ? `<a href="${esc(w.url)}" target="_blank" rel="noopener">Lire en ligne</a>` : ''}<button data-apa="${esc(w.id)}" aria-expanded="false">Voir la référence APA</button><button data-copy="${esc(w.id)}">Copier la référence</button></div>
+      <div class="acts"><button data-open aria-label="Aperçu de la fiche">Aperçu</button>${w.pdf_public && w.pdf_url ? `<a href="${esc(w.pdf_url)}" target="_blank" rel="noopener">PDF</a>` : ''}${w.url ? `<a href="${esc(w.url)}" target="_blank" rel="noopener">Lire en ligne</a>` : ''}<button data-apa="${esc(w.id)}" aria-expanded="false">Voir la référence APA</button><button data-copy="${esc(w.id)}">Copier la référence</button></div>
     </article>`;
   }).join('') || '<p class="empty">Aucune publication ne correspond.</p>';
   const chips = [];
