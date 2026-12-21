@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="112" fill="#14213d"/>
+  <g transform="translate(256 262)">
+    <rect x="-118" y="-150" width="236" height="300" rx="22" fill="#3cc6bd" transform="rotate(-12)"/>
+    <rect x="-118" y="-150" width="236" height="300" rx="22" fill="#f2b33d" transform="rotate(8)"/>
+    <rect x="-118" y="-150" width="236" height="300" rx="22" fill="#ffffff"/>
+    <text x="0" y="22" text-anchor="middle" font-family="Georgia, 'Source Serif 4', 'DejaVu Serif', serif" font-weight="700" font-size="128" fill="#14213d" letter-spacing="-4">MZ</text>
+    <rect x="-78" y="62" width="156" height="14" rx="7" fill="#0b7a75"/>
+    <rect x="-78" y="94" width="106" height="14" rx="7" fill="#0b7a75" opacity=".55"/>
+  </g>
+</svg>
