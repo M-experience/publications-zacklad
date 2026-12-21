@@ -11,7 +11,7 @@
 <meta name="theme-color" content="#2559c4">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=202612211916">
+<link rel="stylesheet" href="style.css?v=202612211929">
 </head>
 <body>
 <header class="top">
@@ -35,13 +35,12 @@
   </section>
 
   <section class="browse">
-    <aside id="facets" class="facets" aria-label="Affiner"></aside>
     <div class="results">
+      <div id="facets" class="filters" role="group" aria-label="Affiner"></div>
       <div class="bar">
         <p id="count" class="count">Chargement des publications…</p>
         <div class="bar-r">
           <button id="reset" class="link" hidden>Tout effacer</button>
-          <button id="toggleFacets" class="btn only-small">Affiner</button>
         </div>
       </div>
       <div id="chips" class="chips"></div>
@@ -63,6 +62,6 @@
 </footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="app.js?v=202612211916"></script>
+<script src="app.js?v=202612211929"></script>
 </body>
 </html>

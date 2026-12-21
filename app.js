@@ -24,6 +24,7 @@ const svg = d => `<svg width="38" height="38" viewBox="0 0 24 24" fill="none" st
 const ASIDE = ['type', 'periode', 'concepts', 'support', 'coauteurs', 'langue', 'statut'];
 const LIMIT = 8;
 
+let openKey = null;
 let works = [], facets = [], values = new Map(), byWork = new Map();
 const sel = new Map();         // facet_key -> Set(value_id) ; pour « periode », les décennies (« 2010 »)
 const expanded = new Set();
@@ -100,13 +101,17 @@ function renderFacets() {
         .sort((a, b) => ['type', 'statut', 'langue'].includes(key) ? a.sort - b.sort : b.n - a.n || a.label.localeCompare(b.label, 'fr'));
     }
     if (!list.length || (key === 'statut' && list.length === 1 && !chosen.size)) return '';
-    const shown = expanded.has(key) ? list : list.slice(0, LIMIT);
-    return `<div class="group"><p>${esc(label)}</p><div class="pills">
-      ${shown.map(x => `<button class="pill" data-f="${key}" data-v="${esc(x.id)}" aria-pressed="${chosen.has(x.id)}" style="--c:${color}">${esc(x.label)}<span>${x.n}</span></button>`).join('')}
-      </div>${list.length > LIMIT ? `<button class="more" data-more="${key}">${expanded.has(key) ? 'Moins' : 'Voir les ' + list.length}</button>` : ''}</div>`;
+    const open = openKey === key;
+    const names = list.filter(x => chosen.has(x.id)).map(x => x.label);
+    const sum = names.length === 1 ? names[0] : names.length ? names.length + ' choisis' : '';
+    return `<div class="dd${open ? ' open' : ''}${chosen.size ? ' on' : ''}" style="--c:${color}">
+      <button class="dd-b" data-dd="${key}" aria-expanded="${open}"><span>${esc(label)}</span>${sum ? `<b>${esc(sum)}</b>` : ''}<i aria-hidden="true">▾</i></button>
+      ${open ? `<div class="menu" role="listbox" aria-multiselectable="true">
+        ${list.map(x => `<button class="opt" role="option" data-f="${key}" data-v="${esc(x.id)}" aria-selected="${chosen.has(x.id)}"><i></i><span>${esc(x.label)}</span><small>${x.n}</small></button>`).join('')}
+        <p class="hint">Clic : une valeur. ⌘-clic (Ctrl-clic) : plusieurs.</p></div>` : ''}
+    </div>`;
   }).join('');
-  $('facets').innerHTML = `<p class="now" style="color:${color}">${esc(t ? t.name : 'Tous les thèmes')}</p>` + groups
-    + '<p class="hint">Clic : une valeur. ⌘-clic (Ctrl-clic) ou Maj-clic : plusieurs.</p>';
+  $('facets').innerHTML = groups;
 }
 
 function renderList() {
@@ -242,6 +247,9 @@ function openDetail(id) {
 function closeDetail() { $('detail').hidden = true; history.replaceState(null, '', location.pathname); }
 
 document.addEventListener('click', e => {
+  if (openKey && !e.target.closest('.dd')) { openKey = null; renderFacets(); }
+  const dd = e.target.closest('[data-dd]');
+  if (dd) { openKey = openKey === dd.dataset.dd ? null : dd.dataset.dd; renderFacets(); return; }
   const tl = e.target.closest('[data-theme]');
   if (tl) { const id = tl.dataset.theme || null; theme = theme === id ? null : id; render(); $('list').scrollIntoView({ block: 'nearest' }); return; }
   const cp = e.target.closest('[data-copy]');
@@ -256,6 +264,7 @@ document.addEventListener('click', e => {
     if (e.metaKey || e.ctrlKey || e.shiftKey) { s.has(id) ? s.delete(id) : s.add(id); }
     else if (s.has(id) && s.size === 1) { s.clear(); }
     else { s.clear(); s.add(id); }
+    if (!(e.metaKey || e.ctrlKey || e.shiftKey)) openKey = null;
     render(); return;
   }
   const more = e.target.closest('[data-more]');
@@ -266,12 +275,12 @@ document.addEventListener('click', e => {
   if (e.target.closest('[data-close]')) closeDetail();
 });
 document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && openKey) { openKey = null; renderFacets(); return; }
   if (e.key === 'Escape' && !$('detail').hidden) closeDetail();
   if (e.key === 'Enter' && e.target.classList?.contains('card')) openDetail(e.target.dataset.id);
 });
 $('q').addEventListener('input', e => { q = fold(e.target.value.trim()); render(); });
 $('reset').onclick = () => { sel.clear(); theme = null; q = ''; $('q').value = ''; render(); };
-$('toggleFacets').onclick = () => $('facets').classList.toggle('open');
 
 async function load() {
   const [w, f, v, l] = await Promise.all([
