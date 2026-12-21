@@ -122,7 +122,7 @@ function renderList() {
     const t = themeOf(w), c = t ? t.c : '#2559c4';
     const type = vals(w, 'type')[0];
     const tags = vals(w, 'themes').filter(v => THEMES[v.slug]).map(v => `<span class="tag" style="background:${THEMES[v.slug].c};${THEMES[v.slug].ink ? 'color:#14213d' : ''}">${esc(THEMES[v.slug].name)}</span>`).join('');
-    return `<article class="card" tabindex="0" data-id="${esc(w.id)}" style="--c:${c}">
+    return `<article class="card${w.importance ? ' imp' + w.importance : ''}" tabindex="0" data-id="${esc(w.id)}" style="--c:${c}">
       <div class="head"><div class="thumb">${thumb(w)}</div>
         <div><p class="kicker">${w.year ? esc(w.year) + ' · ' : ''}${esc(type ? type.label : '')}</p>
         <h3>${esc(w.title)}</h3><p class="who">${esc(authors(w))}</p></div></div>

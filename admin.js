@@ -51,7 +51,7 @@ function renderList() {
   const list = shown();
   $('count').textContent = list.length + ' texte' + (list.length > 1 ? 's' : '');
   $('list').innerHTML = list.map(w => { const imp = valD(w, 'importance'), pub = valD(w, 'is_public');
-    return `<div class="row${pub ? '' : ' hidden-w'}${dirty(w.id) ? ' dirty' : ''}" data-w="${w.id}">
+    return `<div class="row${pub ? '' : ' hidden-w'}${imp ? ' imp' + imp : ''}${dirty(w.id) ? ' dirty' : ''}" data-w="${w.id}">
       <div class="title" draggable="true">${esc(w.title)}${w.container ? ` <small>· ${esc(w.container)}</small>` : ''}</div>
       <div class="ctl">
         ${[1, 2, 3].map(i => `<button class="imp" data-i="${i}" aria-pressed="${imp === i}" title="Importance ${i}">${i}</button>`).join('')}

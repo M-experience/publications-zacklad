@@ -120,3 +120,7 @@ button{font:inherit;cursor:pointer}
   .dgrid{grid-template-columns:minmax(0,1fr)}.dprev{max-width:240px}
 }
 @media(max-width:420px){.tile{min-height:140px;padding:14px}.tile .n{font-size:24px}.tile .name{font-size:16px}.tile .desc{display:none}}
+.card.imp1{background:light-dark(#fff1b8,#3a3210);border-color:light-dark(#f0cf55,#6b5a1a)}
+.card.imp2{background:light-dark(#fff6d1,#2e2810);border-color:light-dark(#f5dd8a,#544718)}
+.card.imp3{background:light-dark(#fffbe8,#252112);border-color:light-dark(#f8ebbd,#433a19)}
+.card.imp1 .apa,.card.imp2 .apa,.card.imp3 .apa{background:light-dark(rgba(255,255,255,.65),rgba(0,0,0,.25))}

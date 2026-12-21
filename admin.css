@@ -93,6 +93,9 @@ a.primary{color:#fff}
 }
 .savebtn{min-height:38px;padding:0 16px;border-radius:9px;border:0;background:var(--acc);color:#fff;font-weight:600;white-space:nowrap}
 .savebtn:disabled{background:var(--soft);color:var(--mute);cursor:default}
+.row.imp1{background:light-dark(#fff1b8,#3a3210)}
+.row.imp2{background:light-dark(#fff6d1,#2e2810)}
+.row.imp3{background:light-dark(#fffbe8,#252112)}
 .row.dirty{box-shadow:inset 4px 0 0 #d97706;background:light-dark(#fff8ee,#2a2112)}
 .pill[data-p]{outline:2px dashed #d97706;outline-offset:1px}
 .del{width:34px;height:30px;display:inline-grid;place-items:center;border:1px solid var(--line);border-radius:7px;background:var(--bg);color:var(--mute)}
