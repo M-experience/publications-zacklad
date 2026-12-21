@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Rangement des publications - Manuel Zacklad</title>
+<link rel="icon" href="icon-192.png" sizes="192x192" type="image/png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="admin.css?v=1">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="./" title="Voir le site public">
+    <img src="icon-192.png" alt="" width="36" height="36">
+    <span><b>Rangement des publications</b><small>Thèmes, ordre d'affichage et visibilité</small></span>
+  </a>
+  <div id="who" class="who" hidden><span id="whoMail"></span><a href="./" target="_blank" rel="noopener">Voir le site</a><button id="logout" class="link">Se déconnecter</button></div>
+</header>
+
+<main id="login" class="login" hidden>
+  <form id="loginForm">
+    <h1>Connexion</h1>
+    <p>Le compte Facette (Supabase) qui peut modifier les publications.</p>
+    <label>Adresse e-mail<input id="email" type="email" autocomplete="username" required></label>
+    <label>Mot de passe<input id="pw" type="password" autocomplete="current-password" required></label>
+    <button class="primary" type="submit">Se connecter</button>
+    <p id="loginErr" class="err" role="alert"></p>
+  </form>
+</main>
+
+<main id="app" class="app" hidden>
+  <nav class="side" aria-label="Thèmes">
+    <div id="groups"></div>
+    <p class="help">Cliquez sur un thème pour voir ses textes. Glissez un texte sur un thème pour l'y ranger.</p>
+  </nav>
+  <section class="main">
+    <div class="bar">
+      <input id="q" type="search" placeholder="Rechercher un texte" autocomplete="off">
+      <span id="count" class="count"></span>
+    </div>
+    <p class="legend">Thèmes : cliquez une pastille pour ajouter ou retirer le thème. <b>Importance</b> 1 · 2 · 3 : ordre d'affichage sur le site (1 en premier, puis 2, puis 3, puis sans niveau ; à niveau égal, le plus récent d'abord). L'œil rend le texte visible ou masqué sur le site.</p>
+    <div id="list" class="list"></div>
+  </section>
+</main>
+
+<div id="toast" class="toast" role="status" hidden></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="admin.js?v=1"></script>
+</body>
+</html>
