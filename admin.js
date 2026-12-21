@@ -56,7 +56,8 @@ function renderList() {
       <div class="ctl">
         ${[1, 2, 3].map(i => `<button class="imp" data-i="${i}" aria-pressed="${imp === i}" title="Importance ${i}">${i}</button>`).join('')}
         <button class="vis" data-vis aria-pressed="${!!pub}" title="${pub ? 'Visible sur le site : cliquer pour masquer' : 'Masqué sur le site : cliquer pour rendre visible'}">${pub ? 'Visible' : 'Masqué'}</button>
-        <button class="eye" data-eye title="Aperçu de la fiche" aria-label="Aperçu de la fiche"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></svg></button>
+        <button class="eye" data-eye title="Aperçu de la fiche" aria-label="Aperçu de la fiche"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></svg><span>Aperçu</span></button>${w.pdf_url ? `<a class="pdfb" href="${esc(w.pdf_url)}" target="_blank" rel="noopener" title="Ouvrir le PDF">PDF</a>` : ''}
+        ${dirty(w.id) ? '<button class="rowsave" data-rowsave title="Enregistrer cette ligne">Enregistrer</button>' : ''}
         <button class="del" data-del title="Supprimer" aria-label="Supprimer"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><path d="M10 11v6"/><path d="M14 11v6"/></svg></button>
         <span class="year">${esc(w.year ?? '')}</span>
       </div>
@@ -91,11 +92,13 @@ function update(w, patch) {
   Object.keys(p).length ? pendW.set(w.id, p) : pendW.delete(w.id);
   renderList(); renderSave();
 }
-async function save() {
+async function save(only) {
+  if (typeof only !== 'string') only = null;
   if (!nPending() || save.busy) return;
   save.busy = true; $('save').disabled = true; $('save').textContent = 'Enregistrement…';
   let bad = 0, msg = '';
   for (const [k, on] of [...pendL]) {
+    if (only && !k.startsWith(only + '|')) continue;
     const [wid, vid] = k.split('|');
     const r = on ? await sb.from('pub_work_facets').insert({ work_id: wid, value_id: vid }).select()
                  : await sb.from('pub_work_facets').delete().eq('work_id', wid).eq('value_id', vid).select();
@@ -104,6 +107,7 @@ async function save() {
     on ? links.add(k) : links.delete(k); pendL.delete(k);
   }
   for (const [id, patch] of [...pendW]) {
+    if (only && id !== only) continue;
     const r = await sb.from('pub_works').update({ ...patch, updated_at: new Date().toISOString() }).eq('id', id).select('id');
     if (!r.error && !r.data?.length) r.error = { message: 'refusé par la base (session expirée ?)' };
     if (r.error) { bad++; msg = r.error.message; continue; }
@@ -112,8 +116,8 @@ async function save() {
   save.busy = false; render(); renderSave();
   bad ? toast(`${bad} modification${bad > 1 ? 's' : ''} non enregistrée${bad > 1 ? 's' : ''} : ${msg}`, true) : toast('Modifications enregistrées');
 }
-$('save').onclick = save;
-$('fbSave').onclick = save;
+$('save').onclick = () => save();
+$('fbSave').onclick = () => save();
 $('fbUndo').onclick = () => $('undo').click();
 $('undo').onclick = () => { pendL.clear(); pendW.clear(); render(); renderSave(); };
 document.addEventListener('keydown', e => { if ((e.metaKey || e.ctrlKey) && e.key === 's') { e.preventDefault(); save(); } });
@@ -131,6 +135,7 @@ document.addEventListener('click', e => {
   if (imp) { const i = +imp.dataset.i; update(w, { importance: valD(w, 'importance') === i ? null : i }); return; }
   if (e.target.closest('[data-eye]')) { preview(w); return; }
   if (e.target.closest('[data-del]')) { askDelete(w); return; }
+  if (e.target.closest('[data-rowsave]')) { save(w.id); return; }
   if (e.target.closest('[data-vis]')) { const pub = valD(w, 'is_public'); update(w, pub ? { is_public: false } : { is_public: true, needs_review: false }); };
 });
 
