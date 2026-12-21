@@ -26,6 +26,10 @@ function toast(msg, bad) {
   clearTimeout(toast.t); toast.t = setTimeout(() => { t.hidden = true; }, bad ? 6000 : 1800);
 }
 
+// Ordre d'affichage : importance, puis ordre manuel (glisser-déposer), puis année.
+const byOrder = (a, b) => (valD(a, 'importance') ?? 9) - (valD(b, 'importance') ?? 9)
+  || (valD(a, 'sort_order') ?? 1e12) - (valD(b, 'sort_order') ?? 1e12)
+  || (b.year ?? 0) - (a.year ?? 0) || a.title.localeCompare(b.title, 'fr');
 function shown() {
   let base = works;
   if (current === 'aucun') base = works.filter(w => !themes.some(v => has(w.id, v.id)));
@@ -33,7 +37,7 @@ function shown() {
   else if (current === 'masques') base = works.filter(w => !w.is_public);
   else if (current !== 'tous') base = works.filter(w => has(w.id, current));
   return base.filter(w => !q || fold(w.title + ' ' + (w.container || '') + ' ' + (w.year || '')).includes(q))
-    .sort((a, b) => (a.importance ?? 9) - (b.importance ?? 9) || (b.year ?? 0) - (a.year ?? 0) || a.title.localeCompare(b.title, 'fr'));
+    .sort(byOrder);
 }
 
 function renderGroups() {
@@ -52,7 +56,7 @@ function renderList() {
   $('count').textContent = list.length + ' texte' + (list.length > 1 ? 's' : '');
   $('list').innerHTML = list.map(w => { const imp = valD(w, 'importance'), pub = valD(w, 'is_public');
     return `<div class="row${pub ? '' : ' hidden-w'}${imp ? ' imp' + imp : ''}${dirty(w.id) ? ' dirty' : ''}" data-w="${w.id}">
-      <div class="title" draggable="true">${esc(w.title)}${w.container ? ` <small>· ${esc(w.container)}</small>` : ''}</div>
+      <div class="title" draggable="true"><span class="grip" title="Glisser pour déplacer (ordre d'affichage) ou déposer sur un thème" aria-hidden="true">⠿</span>${esc(w.title)}${w.container ? ` <small>· ${esc(w.container)}</small>` : ''}</div>
       <div class="ctl">
         ${[1, 2, 3].map(i => `<button class="imp" data-i="${i}" aria-pressed="${imp === i}" title="Importance ${i}">${i}</button>`).join('')}
         <button class="vis" data-vis aria-pressed="${!!pub}" title="${pub ? 'Visible sur le site : cliquer pour masquer' : 'Masqué sur le site : cliquer pour rendre visible'}">${pub ? 'Visible' : 'Masqué'}</button>
@@ -139,18 +143,42 @@ document.addEventListener('click', e => {
   if (e.target.closest('[data-vis]')) { const pub = valD(w, 'is_public'); update(w, pub ? { is_public: false } : { is_public: true, needs_review: false }); };
 });
 
-// Glisser un texte sur un thème de la colonne de gauche.
+// Glisser un texte : sur un thème de la colonne de gauche (ranger), ou entre deux lignes (ordre d'affichage).
+let dragId = null;
 document.addEventListener('dragstart', e => {
   const row = e.target.closest('[data-w]'); if (!row) return;
-  e.dataTransfer.setData('text/plain', row.dataset.w); e.dataTransfer.effectAllowed = 'copy'; row.classList.add('dragging');
+  dragId = row.dataset.w;
+  e.dataTransfer.setData('text/plain', dragId); e.dataTransfer.effectAllowed = 'copyMove'; row.classList.add('dragging');
 });
-document.addEventListener('dragend', e => e.target.closest('[data-w]')?.classList.remove('dragging'));
+const clearMarks = () => document.querySelectorAll('.drop,.drop-before,.drop-after').forEach(x => x.classList.remove('drop', 'drop-before', 'drop-after'));
+document.addEventListener('dragend', e => { e.target.closest('[data-w]')?.classList.remove('dragging'); clearMarks(); dragId = null; });
 const target = e => { const g = e.target.closest('[data-g]'); return g && themes.some(v => v.id === g.dataset.g) ? g : null; };
-document.addEventListener('dragover', e => { const g = target(e); if (g) { e.preventDefault(); g.classList.add('drop'); } });
-document.addEventListener('dragleave', e => target(e)?.classList.remove('drop'));
+const rowTarget = e => { const r = e.target.closest('.list [data-w]'); return r && r.dataset.w !== dragId ? r : null; };
+const after = (e, r) => { const b = r.getBoundingClientRect(); return e.clientY > b.top + b.height / 2; };
+document.addEventListener('dragover', e => {
+  const g = target(e);
+  if (g) { e.preventDefault(); clearMarks(); g.classList.add('drop'); return; }
+  const r = rowTarget(e);
+  if (r && dragId) { e.preventDefault(); clearMarks(); r.classList.add(after(e, r) ? 'drop-after' : 'drop-before'); }
+});
 document.addEventListener('drop', e => {
-  const g = target(e); if (!g) return; e.preventDefault(); g.classList.remove('drop');
-  const wid = e.dataTransfer.getData('text/plain'); if (wid) setTheme(wid, g.dataset.g, true);
+  const g = target(e), r = rowTarget(e), wid = e.dataTransfer.getData('text/plain') || dragId;
+  if (!wid || (!g && !r)) return;
+  e.preventDefault(); clearMarks();
+  if (g) { setTheme(wid, g.dataset.g, true); return; }
+  const list = shown().filter(x => x.id !== wid);
+  const tw = list.find(x => x.id === r.dataset.w); if (!tw) return;
+  const i = list.indexOf(tw) + (after(e, r) ? 1 : 0);
+  const prev = list[i - 1], next = list[i];
+  const o = x => valD(x, 'sort_order');
+  let ord;
+  if (prev && next && o(prev) != null && o(next) != null) ord = (o(prev) + o(next)) / 2;
+  else if (prev && o(prev) != null) ord = o(prev) + 1000;
+  else if (next && o(next) != null) ord = o(next) - 1000;
+  else ord = 0;
+  // Le texte prend le niveau d'importance de l'endroit où il est déposé.
+  const imp = valD(tw, 'importance');
+  update(works.find(x => x.id === wid), { sort_order: ord, importance: imp ?? null });
 });
 
 function preview(w) {
@@ -266,7 +294,7 @@ $('q').addEventListener('input', e => { q = fold(e.target.value.trim()); renderL
 
 async function load() {
   const [w, v, l] = await Promise.all([
-    sb.from('pub_works').select('id,title,year,container,zotero_keys,pdf_url,importance,is_public,needs_review,thumb_url,url,doi,abstract,creators,item_type,volume,issue,pages,publisher').range(0, 4999),
+    sb.from('pub_works').select('id,title,year,container,zotero_keys,pdf_url,sort_order,importance,is_public,needs_review,thumb_url,url,doi,abstract,creators,item_type,volume,issue,pages,publisher').range(0, 4999),
     sb.from('pub_facet_values').select('id,slug,label,sort').eq('facet_key', 'themes').order('sort'),
     sb.from('pub_work_facets').select('work_id,value_id').range(0, 19999)
   ]);
