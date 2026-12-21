@@ -1,7 +1,8 @@
 {
 const SB_URL = 'https://nxkakjbatifbwfugswii.supabase.co';
 const SB_KEY = 'sb_publishable_wwlmpLHvWqgZl4E3vw1zEw_zn43nYDB';
-const sb = supabase.createClient(SB_URL, SB_KEY);
+// Le site public ne réutilise jamais la connexion de la page de gestion : il lit toujours en visiteur anonyme.
+const sb = supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: 'pub-public' } });
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -287,7 +288,7 @@ $('reset').onclick = () => { sel.clear(); theme = null; q = ''; $('q').value = '
 
 async function load() {
   const [w, f, v, l] = await Promise.all([
-    sb.from('pub_works').select('*').order('year', { ascending: false, nullsFirst: false }),
+    sb.from('pub_works').select('*').eq('is_public', true).order('year', { ascending: false, nullsFirst: false }),
     sb.from('pub_facets').select('*').order('sort'),
     sb.from('pub_facet_values').select('*'),
     sb.from('pub_work_facets').select('work_id,value_id').range(0, 19999)
