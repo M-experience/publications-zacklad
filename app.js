@@ -282,7 +282,8 @@ async function load() {
   ]);
   const err = [w, f, v, l].find(r => r.error);
   if (err) { $('count').textContent = "Les publications n'ont pas pu être chargées."; console.error(err.error); return; }
-  works = w.data; facets = f.data;
+  // Ordre par défaut : importance 1, 2, 3 (fixée dans le back-office), puis les autres ; à importance égale, les plus récentes.
+  works = w.data.sort((a, b) => (a.importance ?? 9) - (b.importance ?? 9) || (b.year ?? 0) - (a.year ?? 0)); facets = f.data;
   v.data.forEach(x => values.set(x.id, x));
   l.data.forEach(x => { if (!byWork.has(x.work_id)) byWork.set(x.work_id, []); byWork.get(x.work_id).push(x.value_id); });
   render();
