@@ -8,7 +8,7 @@
 <link rel="icon" href="icon-192.png" sizes="192x192" type="image/png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="admin.css?v=10">
+<link rel="stylesheet" href="admin.css?v=11">
 </head>
 <body>
 <header class="top">
@@ -16,7 +16,7 @@
     <img src="icon-192.png" alt="" width="36" height="36">
     <span><b>Rangement des publications</b><small>Thèmes, ordre d'affichage et visibilité</small></span>
   </a>
-  <div id="who" class="who" hidden><span id="whoMail"></span><a href="./" target="_blank" rel="noopener">Voir le site</a><button id="zopen" class="link">Réglages Zotero</button><button id="logout" class="link">Se déconnecter</button></div>
+  <div id="who" class="who" hidden><span id="whoMail"></span><a href="./" target="_blank" rel="noopener">Voir le site</a><button id="zyears" class="link" title="Inscrire dans Zotero les années connues ici, pour les notices Zotero sans date">Années → Zotero</button><button id="zopen" class="link">Réglages Zotero</button><button id="logout" class="link">Se déconnecter</button></div>
 </header>
 
 <main id="login" class="login" hidden>
@@ -90,7 +90,7 @@
 <div id="toast" class="toast" role="status" hidden></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="admin.js?v=10"></script>
+<script src="admin.js?v=11"></script>
 <script>
 /* Si le navigateur affiche une copie ancienne de cette page, on charge la version en ligne. */
 (function () {

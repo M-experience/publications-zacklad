@@ -290,6 +290,38 @@ $('zsave').onclick = async () => {
 };
 $('zforget').onclick = () => { localStorage.removeItem('zoteroKey'); $('zKey').value = ''; $('zMsg').textContent = 'Clé effacée de ce navigateur.'; };
 
+
+// ---- Report des années dans Zotero (seulement pour les notices Zotero sans date) ----
+$('zyears').onclick = async () => {
+  if (!ZKEY()) { openZset("Entrez d'abord votre clé Zotero (avec droit d'écriture), puis cliquez à nouveau sur « Années → Zotero »."); return; }
+  const want = new Map();
+  for (const w of works) if (w.year) for (const k of w.zotero_keys || []) want.set(k, String(w.year));
+  const keys = [...want.keys()];
+  const btn = $('zyears'); btn.disabled = true;
+  let done = 0, kept = 0, fails = 0;
+  try {
+    for (let i = 0; i < keys.length; i += 50) {
+      btn.textContent = `Zotero… ${Math.min(i + 50, keys.length)}/${keys.length}`;
+      const r = await zfetch('/items?limit=50&itemKey=' + keys.slice(i, i + 50).join(','));
+      if (r.status === 403) throw new Error("clé Zotero refusée (droit d'écriture ?)");
+      if (!r.ok) throw new Error('Zotero a répondu ' + r.status);
+      const batch = [];
+      for (const it of await r.json()) {
+        if ((it.data.date || '').trim()) { kept++; continue; }
+        batch.push({ key: it.key, version: it.version, date: want.get(it.key) });
+      }
+      if (!batch.length) continue;
+      const p = await zfetch('/items', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(batch) });
+      if (!p.ok) throw new Error('Zotero a refusé l\'écriture (' + p.status + ')');
+      const res = await p.json();
+      done += Object.keys(res.success || {}).length + Object.keys(res.unchanged || {}).length;
+      fails += Object.keys(res.failed || {}).length;
+    }
+    toast(`Zotero : ${done} date${done > 1 ? 's' : ''} ajoutée${done > 1 ? 's' : ''}` + (fails ? `, ${fails} refusée${fails > 1 ? 's' : ''}` : '') + ` ; ${kept} notice${kept > 1 ? 's' : ''} avai${kept > 1 ? 'en' : ''}t déjà une date (non modifiée${kept > 1 ? 's' : ''}).`);
+  } catch (err) { toast('Échec : ' + err.message); }
+  finally { btn.disabled = false; btn.textContent = 'Années → Zotero'; }
+};
+
 $('q').addEventListener('input', e => { q = fold(e.target.value.trim()); renderList(); });
 
 async function load() {
