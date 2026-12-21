@@ -8,7 +8,7 @@
 <link rel="icon" href="icon-192.png" sizes="192x192" type="image/png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="admin.css?v=3">
+<link rel="stylesheet" href="admin.css?v=4">
 </head>
 <body>
 <header class="top">
@@ -16,7 +16,7 @@
     <img src="icon-192.png" alt="" width="36" height="36">
     <span><b>Rangement des publications</b><small>Thèmes, ordre d'affichage et visibilité</small></span>
   </a>
-  <div id="who" class="who" hidden><span id="whoMail"></span><a href="./" target="_blank" rel="noopener">Voir le site</a><button id="logout" class="link">Se déconnecter</button></div>
+  <div id="who" class="who" hidden><span id="whoMail"></span><a href="./" target="_blank" rel="noopener">Voir le site</a><button id="zopen" class="link">Réglages Zotero</button><button id="logout" class="link">Se déconnecter</button></div>
 </header>
 
 <main id="login" class="login" hidden>
@@ -55,9 +55,39 @@
   </article>
 </div>
 
+<div id="delbox" class="prev" hidden>
+  <div class="prev-back" data-close></div>
+  <article class="prev-card small" role="alertdialog" aria-modal="true" aria-labelledby="delH">
+    <h2 id="delH">Supprimer cette publication ?</h2>
+    <p id="delTitle" class="dtitle"></p>
+    <p id="delInfo" class="pwho"></p>
+    <p class="pwho">Elle disparaît de Facette et du site, et ne sera plus réimportée par la synchronisation Zotero. La suppression est immédiate, sans passer par « Enregistrer ».</p>
+    <div class="dact">
+      <button id="delSite" class="danger2">Supprimer de Facette et du site</button>
+      <button id="delZot" class="danger">Supprimer aussi des collections Zotero « zacklad »</button>
+      <button id="delCancel" class="second">Annuler</button>
+    </div>
+    <p class="pwho small-note">La notice reste dans votre bibliothèque Zotero : elle est seulement retirée des collections dont le nom contient « zacklad ».</p>
+    <p id="delErr" class="err" role="alert"></p>
+  </article>
+</div>
+
+<div id="zset" class="prev" hidden>
+  <div class="prev-back" data-close></div>
+  <article class="prev-card small" role="dialog" aria-modal="true" aria-labelledby="zH">
+    <button class="close" data-close aria-label="Fermer">×</button>
+    <h2 id="zH">Réglages Zotero</h2>
+    <p class="pwho">La clé reste dans ce navigateur, sur cet ordinateur, et n'est envoyée qu'à api.zotero.org. Créez-la sur zotero.org : Settings, Security, « Create new private key », avec l'accès en écriture à la bibliothèque.</p>
+    <label class="fld">Identifiant utilisateur Zotero<input id="zUser" inputmode="numeric" autocomplete="off"></label>
+    <label class="fld">Clé d'API (écriture)<input id="zKey" type="password" autocomplete="off"></label>
+    <div class="dact"><button id="zsave" class="savebtn">Enregistrer et vérifier</button><button id="zforget" class="second">Effacer la clé</button></div>
+    <p id="zMsg" class="pwho" role="status"></p>
+  </article>
+</div>
+
 <div id="toast" class="toast" role="status" hidden></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="admin.js?v=3"></script>
+<script src="admin.js?v=4"></script>
 </body>
 </html>

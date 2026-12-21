@@ -57,6 +57,7 @@ function renderList() {
         ${[1, 2, 3].map(i => `<button class="imp" data-i="${i}" aria-pressed="${imp === i}" title="Importance ${i}">${i}</button>`).join('')}
         <button class="vis" data-vis aria-pressed="${!!pub}" title="${pub ? 'Visible sur le site : cliquer pour masquer' : 'Masqué sur le site : cliquer pour rendre visible'}">${pub ? 'Visible' : 'Masqué'}</button>
         <button class="eye" data-eye title="Aperçu de la fiche" aria-label="Aperçu de la fiche"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></svg></button>
+        <button class="del" data-del title="Supprimer" aria-label="Supprimer"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><path d="M10 11v6"/><path d="M14 11v6"/></svg></button>
         <span class="year">${esc(w.year ?? '')}</span>
       </div>
       <div class="pills">${themes.map(v => { const [name, c, ink] = look(v);
@@ -116,7 +117,7 @@ document.addEventListener('keydown', e => { if ((e.metaKey || e.ctrlKey) && e.ke
 window.addEventListener('beforeunload', e => { if (nPending()) { e.preventDefault(); e.returnValue = ''; } });
 
 document.addEventListener('click', e => {
-  if (e.target.closest('[data-close]')) { $('prev').hidden = true; return; }
+  if (e.target.closest('[data-close]')) { $('prev').hidden = true; $('delbox').hidden = true; $('zset').hidden = true; return; }
   const g = e.target.closest('[data-g]');
   if (g) { current = g.dataset.g; render(); $('list').parentElement.scrollTop = 0; return; }
   const row = e.target.closest('[data-w]'); if (!row) return;
@@ -126,6 +127,7 @@ document.addEventListener('click', e => {
   const imp = e.target.closest('[data-i]');
   if (imp) { const i = +imp.dataset.i; update(w, { importance: valD(w, 'importance') === i ? null : i }); return; }
   if (e.target.closest('[data-eye]')) { preview(w); return; }
+  if (e.target.closest('[data-del]')) { askDelete(w); return; }
   if (e.target.closest('[data-vis]')) { const pub = valD(w, 'is_public'); update(w, pub ? { is_public: false } : { is_public: true, needs_review: false }); };
 });
 
@@ -162,13 +164,101 @@ function preview(w) {
       </div></div>`;
   $('prev').hidden = false; $('prev').querySelector('.close').focus();
 }
-document.addEventListener('keydown', e => { if (e.key === 'Escape') $('prev').hidden = true; });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { $('prev').hidden = true; $('delbox').hidden = true; $('zset').hidden = true; } });
+
+// ---- Suppression : de Facette et du site, et si demandé des collections « zacklad » de Zotero ----
+const ZUSER = () => localStorage.getItem('zoteroUser') || '3482435';
+const ZKEY = () => localStorage.getItem('zoteroKey') || '';
+let toDelete = null;
+function askDelete(w) {
+  toDelete = w;
+  const n = (w.zotero_keys || []).length;
+  $('delTitle').textContent = w.title;
+  $('delInfo').textContent = n ? `${n} notice${n > 1 ? 's' : ''} Zotero liée${n > 1 ? 's' : ''}.` : 'Aucune notice Zotero liée.';
+  $('delZot').hidden = !n;
+  $('delErr').textContent = '';
+  $('delbox').hidden = false; $('delCancel').focus();
+}
+function zfetch(path, opts = {}) {
+  return fetch('https://api.zotero.org/users/' + ZUSER() + path,
+    { ...opts, headers: { 'Zotero-API-Key': ZKEY(), 'Zotero-API-Version': '3', ...(opts.headers || {}) } });
+}
+async function zackladCollections() {
+  const keys = [];
+  for (let start = 0; ; start += 100) {
+    const r = await zfetch(`/collections?limit=100&start=${start}`);
+    if (r.status === 403) throw new Error("clé Zotero refusée (vérifiez qu'elle a le droit d'écriture)");
+    if (!r.ok) throw new Error('Zotero a répondu ' + r.status);
+    const page = await r.json();
+    for (const c of page) if (fold(c.data.name).includes('zacklad')) keys.push(c.key);
+    if (page.length < 100) break;
+  }
+  return keys;
+}
+async function removeFromZotero(w) {
+  const cols = await zackladCollections();
+  for (const k of w.zotero_keys || []) {
+    const g = await zfetch('/items/' + k);
+    if (g.status === 404) continue;
+    if (!g.ok) throw new Error('lecture de la notice Zotero impossible (' + g.status + ')');
+    const item = await g.json();
+    const now = item.data.collections || [];
+    const keep = now.filter(c => !cols.includes(c));
+    if (keep.length === now.length) continue;
+    const p = await zfetch('/items/' + k, { method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', 'If-Unmodified-Since-Version': String(item.version) },
+      body: JSON.stringify({ collections: keep }) });
+    if (!p.ok) throw new Error('Zotero a refusé la modification (' + p.status + ')');
+  }
+}
+async function doDelete(zot) {
+  const w = toDelete; if (!w) return;
+  if (zot && !ZKEY()) { $('delbox').hidden = true; openZset("Entrez d'abord votre clé Zotero, puis recommencez la suppression."); return; }
+  $('delErr').textContent = 'Suppression…';
+  const btns = [...$('delbox').querySelectorAll('button')];
+  btns.forEach(b => { b.disabled = true; });
+  try {
+    if (zot) await removeFromZotero(w);
+    const keys = (w.zotero_keys || []).map(k => ({ zotero_key: k, title: w.title }));
+    if (keys.length) { const r = await sb.from('pub_ignored_keys').upsert(keys).select(); if (r.error) throw new Error(r.error.message); }
+    const d = await sb.from('pub_works').delete().eq('id', w.id).select('id');
+    if (d.error) throw new Error(d.error.message);
+    if (!d.data?.length) throw new Error('refusé par la base (session expirée ?)');
+    works = works.filter(x => x.id !== w.id);
+    for (const k of [...links]) if (k.startsWith(w.id + '|')) links.delete(k);
+    for (const k of [...pendL.keys()]) if (k.startsWith(w.id + '|')) pendL.delete(k);
+    pendW.delete(w.id);
+    $('delbox').hidden = true; render(); renderSave();
+    toast(zot ? 'Supprimé de Facette, du site et des collections Zotero « zacklad »' : 'Supprimé de Facette et du site');
+  } catch (err) {
+    $('delErr').textContent = 'Échec : ' + err.message + ". La publication n'a pas été supprimée de Facette.";
+  } finally { btns.forEach(b => { b.disabled = false; }); }
+}
+$('delSite').onclick = () => doDelete(false);
+$('delZot').onclick = () => doDelete(true);
+$('delCancel').onclick = () => { $('delbox').hidden = true; };
+
+function openZset(msg) {
+  $('zUser').value = ZUSER(); $('zKey').value = ZKEY(); $('zMsg').textContent = msg || '';
+  $('zset').hidden = false; $('zKey').focus();
+}
+$('zopen').onclick = () => openZset();
+$('zsave').onclick = async () => {
+  localStorage.setItem('zoteroUser', $('zUser').value.trim());
+  localStorage.setItem('zoteroKey', $('zKey').value.trim());
+  $('zMsg').textContent = 'Vérification…';
+  try {
+    const r = await zfetch('/collections?limit=1');
+    $('zMsg').textContent = r.ok ? 'Clé acceptée par Zotero.' : 'Zotero refuse cette clé (' + r.status + ').';
+  } catch { $('zMsg').textContent = 'Zotero ne répond pas.'; }
+};
+$('zforget').onclick = () => { localStorage.removeItem('zoteroKey'); $('zKey').value = ''; $('zMsg').textContent = 'Clé effacée de ce navigateur.'; };
 
 $('q').addEventListener('input', e => { q = fold(e.target.value.trim()); renderList(); });
 
 async function load() {
   const [w, v, l] = await Promise.all([
-    sb.from('pub_works').select('id,title,year,container,importance,is_public,needs_review,thumb_url,url,doi,abstract,creators,item_type,volume,issue,pages,publisher').range(0, 4999),
+    sb.from('pub_works').select('id,title,year,container,zotero_keys,importance,is_public,needs_review,thumb_url,url,doi,abstract,creators,item_type,volume,issue,pages,publisher').range(0, 4999),
     sb.from('pub_facet_values').select('id,slug,label,sort').eq('facet_key', 'themes').order('sort'),
     sb.from('pub_work_facets').select('work_id,value_id').range(0, 19999)
   ]);

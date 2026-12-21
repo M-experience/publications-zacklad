@@ -95,3 +95,17 @@ a.primary{color:#fff}
 .savebtn:disabled{background:var(--soft);color:var(--mute);cursor:default}
 .row.dirty{box-shadow:inset 4px 0 0 #d97706;background:light-dark(#fff8ee,#2a2112)}
 .pill[data-p]{outline:2px dashed #d97706;outline-offset:1px}
+.del{width:34px;height:30px;display:inline-grid;place-items:center;border:1px solid var(--line);border-radius:7px;background:var(--bg);color:var(--mute)}
+.del:hover{border-color:#c0392b;color:#c0392b}
+.prev-card.small{width:min(560px,100%)}
+.prev-card h2{margin:0 0 10px;font-size:20px}
+.dtitle{font-weight:600;margin:0 0 6px}
+.dact{display:flex;flex-direction:column;gap:8px;margin:16px 0 8px}
+.dact button{min-height:42px;border-radius:9px;font-weight:600;padding:0 14px}
+.danger{background:#c0392b;color:#fff;border:0}
+.danger2{background:var(--bg);color:#c0392b;border:1px solid #c0392b}
+button.second{background:var(--bg)}
+.dact button:disabled{opacity:.5}
+.small-note{font-size:13px}
+.fld{display:flex;flex-direction:column;gap:6px;font-weight:600;font-size:14px;margin-top:12px}
+#zset .dact{flex-direction:row;flex-wrap:wrap}
