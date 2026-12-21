@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Publications - Manuel Zacklad</title>
+<meta name="description" content="Publications scientifiques de Manuel Zacklad (CNAM, Dicen-IDF) : articles, chapitres, communications et ouvrages, avec recherche à facettes et aperçus.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="wrap top-in">
+    <div>
+      <h1>Manuel Zacklad</h1>
+      <p class="sub">Publications scientifiques · CNAM, laboratoire Dicen-IDF</p>
+    </div>
+    <label class="search">
+      <span class="sr">Rechercher</span>
+      <input id="q" type="search" placeholder="Titre, auteur, revue, résumé…" autocomplete="off">
+    </label>
+  </div>
+</header>
+
+<main class="wrap layout">
+  <aside id="facets" class="facets" aria-label="Filtres"></aside>
+  <section class="results">
+    <div class="bar">
+      <p id="count" class="count">Chargement des publications…</p>
+      <div class="bar-r">
+        <button id="reset" class="link" hidden>Tout effacer</button>
+        <button id="toggleFacets" class="btn ghost only-small">Filtres</button>
+      </div>
+    </div>
+    <div id="chips" class="chips"></div>
+    <ol id="list" class="list"></ol>
+  </section>
+</main>
+
+<div id="detail" class="detail" hidden>
+  <div class="detail-back" data-close></div>
+  <article class="detail-card" role="dialog" aria-modal="true" aria-labelledby="dTitle">
+    <button class="close" data-close aria-label="Fermer">×</button>
+    <div id="dBody"></div>
+  </article>
+</div>
+
+<footer class="wrap foot">
+  <p>Notices issues de la bibliothèque Zotero de l'auteur. Contact : manuel.zacklad@lecnam.net</p>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
