@@ -124,3 +124,13 @@ button{font:inherit;cursor:pointer}
 .card.imp2{background:light-dark(#fff6d1,#2e2810);border-color:light-dark(#f5dd8a,#544718)}
 .card.imp3{background:light-dark(#fffbe8,#252112);border-color:light-dark(#f8ebbd,#433a19)}
 .card.imp1 .apa,.card.imp2 .apa,.card.imp3 .apa{background:light-dark(rgba(255,255,255,.65),rgba(0,0,0,.25))}
+.viewer{position:fixed;inset:0;z-index:30;display:grid;place-items:center;padding:12px}
+.viewer[hidden]{display:none}
+.viewer-card{position:relative;background:var(--bg);color:var(--ink);border-radius:14px;width:min(1200px,100%);height:calc(100vh - 24px);display:flex;flex-direction:column;overflow:hidden}
+.vbar{display:flex;align-items:center;gap:10px;padding:10px 12px 10px 18px;border-bottom:1px solid var(--line)}
+.vbar h2{flex:1;margin:0;font-size:16px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vbtn{display:inline-flex;align-items:center;min-height:38px;padding:0 12px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--ink);text-decoration:none;font:inherit;font-size:14px;font-weight:600;white-space:nowrap;cursor:pointer}
+.vbtn:hover{border-color:var(--acc);color:var(--acc)}
+.vbar .close{position:static}
+#vFrame{flex:1;width:100%;border:0;background:#525659}
+@media(max-width:700px){.vbar{flex-wrap:wrap}.vbar h2{flex-basis:100%;order:-1}#vTab{display:none}}

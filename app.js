@@ -226,7 +226,7 @@ function openDetail(id) {
     const v = vals(w, f.key); return v.length ? `<p class="meta"><b>${esc(f.label)}</b> : ${v.map(x => esc(x.label)).join(', ')}</p>` : '';
   }).join('');
   const links = [
-    w.pdf_public && w.pdf_url ? `<a class="primary" href="${esc(w.pdf_url)}" target="_blank" rel="noopener">Lire le PDF</a><a class="second" href="${esc(w.pdf_url)}" download>Télécharger le PDF</a>` : '',
+    w.pdf_public && w.pdf_url ? `<a class="primary" href="${esc(w.pdf_url)}" data-view="${esc(w.id)}">Lire le PDF</a><a class="second" href="${esc(w.pdf_url)}" download>Télécharger le PDF</a>` : '',
     w.url ? `<a class="${w.pdf_public && w.pdf_url ? 'second' : 'primary'}" href="${esc(w.url)}" target="_blank" rel="noopener">Lire en ligne</a>` : '',
     w.doi && !(w.url || '').includes(w.doi) ? `<a class="second" href="https://doi.org/${esc(w.doi)}" target="_blank" rel="noopener">DOI</a>` : '',
     w.dropbox_url ? `<a class="second" href="${esc(w.dropbox_url)}" target="_blank" rel="noopener">Copie Dropbox</a>` : '',
@@ -246,6 +246,16 @@ function openDetail(id) {
   history.replaceState(null, '', '#p-' + w.id.slice(0, 8));
   $('copyCite').onclick = () => copyCitation(w, $('copyCite'), $('citeText'));
 }
+function openViewer(id) {
+  const w = works.find(x => x.id === id); if (!w) return;
+  if (!(w.pdf_public && w.pdf_url)) { openDetail(id); return; }
+  $('vTitle').textContent = w.title;
+  $('vDl').href = w.pdf_url; $('vTab').href = w.pdf_url;
+  $('vFrame').src = w.pdf_url + '#view=FitH';
+  $('vInfo').onclick = () => { closeViewer(); openDetail(id); };
+  $('viewer').hidden = false; $('viewer').querySelector('.close').focus();
+}
+function closeViewer() { $('viewer').hidden = true; $('vFrame').src = 'about:blank'; }
 function closeDetail() { $('detail').hidden = true; history.replaceState(null, '', location.pathname); }
 
 document.addEventListener('click', e => {
@@ -273,6 +283,11 @@ document.addEventListener('click', e => {
   }
   const more = e.target.closest('[data-more]');
   if (more) { const k = more.dataset.more; expanded.has(k) ? expanded.delete(k) : expanded.add(k); renderFacets(); return; }
+  if (e.target.closest('[data-vclose]')) { closeViewer(); return; }
+  const op = e.target.closest('[data-open]');
+  if (op) { openViewer(op.closest('.card').dataset.id); return; }
+  const vp = e.target.closest('[data-view]');
+  if (vp) { e.preventDefault(); const id = vp.dataset.view; closeDetail(); openViewer(id); return; }
   if (e.target.closest('a')) return;
   const card = e.target.closest('.card');
   if (card) { openDetail(card.dataset.id); return; }
@@ -280,6 +295,7 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && openKey) { openKey = null; renderFacets(); return; }
+  if (e.key === 'Escape' && !$('viewer').hidden) { closeViewer(); return; }
   if (e.key === 'Escape' && !$('detail').hidden) closeDetail();
   if (e.key === 'Enter' && e.target.classList?.contains('card')) openDetail(e.target.dataset.id);
 });

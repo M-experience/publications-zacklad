@@ -128,7 +128,7 @@ document.addEventListener('keydown', e => { if ((e.metaKey || e.ctrlKey) && e.ke
 window.addEventListener('beforeunload', e => { if (nPending()) { e.preventDefault(); e.returnValue = ''; } });
 
 document.addEventListener('click', e => {
-  if (e.target.closest('[data-close]')) { $('prev').hidden = true; $('delbox').hidden = true; $('zset').hidden = true; return; }
+  if (e.target.closest('[data-close]')) { $('prev').hidden = true; $('pBody').innerHTML = ''; $('delbox').hidden = true; $('zset').hidden = true; return; }
   const g = e.target.closest('[data-g]');
   if (g) { current = g.dataset.g; render(); $('list').parentElement.scrollTop = 0; return; }
   const row = e.target.closest('[data-w]'); if (!row) return;
@@ -197,8 +197,8 @@ function preview(w) {
         <div class="pills">${th || '<span class="pwho">Aucun thème</span>'}</div>
         <div class="pact">${w.pdf_url ? `<a class="primary" href="${esc(w.pdf_url)}" target="_blank" rel="noopener">PDF</a>` : ''}${link ? `<a class="primary" href="${esc(link)}" target="_blank" rel="noopener">Lire en ligne</a>` : ''}${w.is_public ? `<a class="second" href="./#p-${w.id.slice(0, 8)}" target="_blank" rel="noopener">Voir sur le site</a>` : ''}</div>
         ${w.abstract ? `<p class="pabs">${esc(w.abstract)}</p>` : ''}
-      </div></div>`;
-  $('prev').hidden = false; $('prev').querySelector('.close').focus();
+      </div></div>${w.pdf_url ? `<iframe class="pframe" src="${esc(w.pdf_url)}#view=FitH" title="Document"></iframe>` : ''}`;
+  $('prev').classList.toggle('haspdf', !!w.pdf_url); $('prev').hidden = false; $('prev').querySelector('.close').focus();
 }
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { $('prev').hidden = true; $('delbox').hidden = true; $('zset').hidden = true; } });
 
