@@ -138,3 +138,6 @@ button.second{background:var(--bg)}
 .row:hover .tedit,.tedit:focus-visible{opacity:1}
 .tedit:hover{color:var(--ink,#222)}
 .tinput{display:block;width:100%;font:inherit;font-weight:600;line-height:1.35;padding:4px 6px;border:1px solid #c9c3e6;border-radius:6px;resize:vertical;margin:2px 0;cursor:text}
+
+.okb{border:1px solid #e7b24a;background:#fff7e3;color:#8a5a00;border-radius:8px;padding:0 10px;min-height:34px;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+.okb:hover{background:#ffeec4}

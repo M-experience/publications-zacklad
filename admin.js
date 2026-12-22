@@ -18,6 +18,8 @@ const LOOK = {
 const look = v => LOOK[v.slug] || [v.label, '#5b6478'];
 
 let works = [], themes = [], links = new Set(), current = 'tous', q = '';
+let limp = new Map();        // "work|thème" -> importance propre à ce thème (enregistrée)
+const pendI = new Map();     // "work|thème" -> importance en attente
 const key = (w, v) => w + '|' + v;
 const has = (w, v) => links.has(key(w, v));
 
@@ -27,7 +29,7 @@ function toast(msg, bad) {
 }
 
 // Ordre d'affichage : importance, puis ordre manuel (glisser-déposer), puis année.
-const byOrder = (a, b) => (valD(a, 'importance') ?? 9) - (valD(b, 'importance') ?? 9)
+const byOrder = (a, b) => (impOf(a) ?? 9) - (impOf(b) ?? 9)
   || (valD(a, 'sort_order') ?? 1e12) - (valD(b, 'sort_order') ?? 1e12)
   || (b.year ?? 0) - (a.year ?? 0) || a.title.localeCompare(b.title, 'fr');
 function shown() {
@@ -53,13 +55,14 @@ function renderGroups() {
 
 function renderList() {
   const list = shown();
-  $('count').textContent = list.length + ' texte' + (list.length > 1 ? 's' : '');
-  $('list').innerHTML = list.map(w => { const imp = valD(w, 'importance'), pub = valD(w, 'is_public');
+  $('count').textContent = list.length + ' texte' + (list.length > 1 ? 's' : '') + (inTheme() ? ' · notes 1-2-3 propres à ce thème' : current === 'tous' ? ' · notes 1-2-3 générales (vue « Tous les thèmes »)' : '');
+  $('list').innerHTML = list.map(w => { const imp = impOf(w), pub = valD(w, 'is_public');
     return `<div class="row${pub ? '' : ' hidden-w'}${imp ? ' imp' + imp : ''}${dirty(w.id) ? ' dirty' : ''}" data-w="${w.id}">
       <div class="title" draggable="true"><span class="grip" title="Glisser pour déplacer (ordre d'affichage) ou déposer sur un thème" aria-hidden="true">⠿</span><span class="ttext">${esc(valD(w, 'title'))}</span><button class="tedit" data-tedit title="Modifier le titre" aria-label="Modifier le titre"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/></svg></button>${w.container ? ` <small>· ${esc(w.container)}</small>` : ''}</div>
       <div class="ctl">
-        ${[1, 2, 3].map(i => `<button class="imp" data-i="${i}" aria-pressed="${imp === i}" title="Importance ${i}">${i}</button>`).join('')}
+        ${[1, 2, 3].map(i => `<button class="imp" data-i="${i}" aria-pressed="${imp === i}" title="${inTheme() ? 'Importance dans ce thème' : 'Importance générale (vue « Tous les thèmes »)'} : ${i}">${i}</button>`).join('')}
         <button class="vis" data-vis aria-pressed="${!!pub}" title="${pub ? 'Visible sur le site : cliquer pour masquer' : 'Masqué sur le site : cliquer pour rendre visible'}">${pub ? 'Visible' : 'Masqué'}</button>
+        ${valD(w, 'needs_review') ? '<button class="okb" data-ok title="Retirer de « À vérifier » (sans changer la visibilité)">Vérifié</button>' : ''}
         <button class="eye" data-eye title="Aperçu de la fiche" aria-label="Aperçu de la fiche"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></svg><span>Aperçu</span></button>${w.pdf_url ? `<a class="pdfb" href="${esc(w.pdf_url)}" target="_blank" rel="noopener" title="Ouvrir le PDF">PDF</a>` : ''}
         ${dirty(w.id) ? '<button class="rowsave" data-rowsave title="Enregistrer cette ligne">Enregistrer</button>' : ''}
         <button class="del" data-del title="Supprimer" aria-label="Supprimer"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><path d="M10 11v6"/><path d="M14 11v6"/></svg></button>
@@ -76,8 +79,17 @@ const pendL = new Map();   // "work|value" -> true (ajouter) / false (retirer)
 const pendW = new Map();   // id -> { importance?, is_public?, needs_review? }
 const hasD = (w, v) => pendL.has(key(w, v)) ? pendL.get(key(w, v)) : has(w, v);
 const valD = (w, f) => { const p = pendW.get(w.id); return p && f in p ? p[f] : w[f]; };
-const dirty = id => pendW.has(id) || [...pendL.keys()].some(k => k.startsWith(id + '|'));
-const nPending = () => pendL.size + pendW.size;
+const dirty = id => pendW.has(id) || [...pendL.keys(), ...pendI.keys()].some(k => k.startsWith(id + '|'));
+const nPending = () => pendL.size + pendW.size + pendI.size;
+// Importance : propre au thème dans une vue de thème, générale (« Tous les thèmes ») ailleurs.
+const inTheme = () => themes.some(v => v.id === current);
+const impOf = w => { if (!inTheme()) return valD(w, 'importance'); const k = key(w.id, current); return pendI.has(k) ? pendI.get(k) : (limp.get(k) ?? null); };
+function setImp(w, i) {
+  if (!inTheme()) { update(w, { importance: i }); return; }
+  const k = key(w.id, current);
+  if ((limp.get(k) ?? null) === i) pendI.delete(k); else pendI.set(k, i);
+  renderList(); renderSave();
+}
 
 function renderSave() {
   const n = nPending();
@@ -108,7 +120,15 @@ async function save(only) {
                  : await sb.from('pub_work_facets').delete().eq('work_id', wid).eq('value_id', vid).select();
     if (!r.error && !r.data?.length) r.error = { message: 'refusé par la base (session expirée ?)' };
     if (r.error) { bad++; msg = r.error.message; continue; }
-    on ? links.add(k) : links.delete(k); pendL.delete(k);
+    on ? links.add(k) : (links.delete(k), limp.delete(k), pendI.delete(k)); pendL.delete(k);
+  }
+  for (const [k, imp] of [...pendI]) {
+    if (only && !k.startsWith(only + '|')) continue;
+    const [wid, vid] = k.split('|');
+    const r = await sb.from('pub_work_facets').update({ importance: imp }).eq('work_id', wid).eq('value_id', vid).select('work_id');
+    if (!r.error && !r.data?.length) r.error = { message: 'refusé par la base (session expirée ?)' };
+    if (r.error) { bad++; msg = r.error.message; continue; }
+    imp == null ? limp.delete(k) : limp.set(k, imp); pendI.delete(k);
   }
   for (const [id, patch] of [...pendW]) {
     if (only && id !== only) continue;
@@ -123,7 +143,7 @@ async function save(only) {
 $('save').onclick = () => save();
 $('fbSave').onclick = () => save();
 $('fbUndo').onclick = () => $('undo').click();
-$('undo').onclick = () => { pendL.clear(); pendW.clear(); render(); renderSave(); };
+$('undo').onclick = () => { pendL.clear(); pendW.clear(); pendI.clear(); render(); renderSave(); };
 document.addEventListener('keydown', e => { if ((e.metaKey || e.ctrlKey) && e.key === 's') { e.preventDefault(); save(); } });
 window.addEventListener('beforeunload', e => { if (nPending()) { e.preventDefault(); e.returnValue = ''; } });
 
@@ -138,9 +158,10 @@ document.addEventListener('click', e => {
   const t = e.target.closest('[data-t]');
   if (t) { setTheme(w.id, t.dataset.t, !hasD(w.id, t.dataset.t)); return; }
   const imp = e.target.closest('[data-i]');
-  if (imp) { const i = +imp.dataset.i; update(w, { importance: valD(w, 'importance') === i ? null : i }); return; }
+  if (imp) { const i = +imp.dataset.i; setImp(w, impOf(w) === i ? null : i); return; }
   if (e.target.closest('[data-tedit]')) { editTitle(row, w); return; }
   if (e.target.closest('.tinput')) return;
+  if (e.target.closest('[data-ok]')) { update(w, { needs_review: false }); return; }
   if (e.target.closest('[data-eye]')) { preview(w); return; }
   if (e.target.closest('[data-del]')) { askDelete(w); return; }
   if (e.target.closest('[data-rowsave]')) { save(w.id); return; }
@@ -207,8 +228,9 @@ document.addEventListener('drop', e => {
   else if (next && o(next) != null) ord = o(next) - 1000;
   else ord = 0;
   // Le texte prend le niveau d'importance de l'endroit où il est déposé.
-  const imp = valD(tw, 'importance');
-  update(works.find(x => x.id === wid), { sort_order: ord, importance: imp ?? null });
+  const dw = works.find(x => x.id === wid), ti = impOf(tw) ?? null;
+  if (inTheme()) { const k = key(wid, current); if ((limp.get(k) ?? null) === ti) pendI.delete(k); else pendI.set(k, ti); update(dw, { sort_order: ord }); }
+  else update(dw, { sort_order: ord, importance: ti });
 });
 
 function preview(w) {
@@ -292,7 +314,7 @@ async function doDelete(zot) {
     if (d.error) throw new Error(d.error.message);
     if (!d.data?.length) throw new Error('refusé par la base (session expirée ?)');
     works = works.filter(x => x.id !== w.id);
-    for (const k of [...links]) if (k.startsWith(w.id + '|')) links.delete(k);
+    for (const k of [...links]) if (k.startsWith(w.id + '|')) { links.delete(k); limp.delete(k); pendI.delete(k); }
     for (const k of [...pendL.keys()]) if (k.startsWith(w.id + '|')) pendL.delete(k);
     pendW.delete(w.id);
     $('delbox').hidden = true; render(); renderSave();
@@ -359,13 +381,15 @@ async function load() {
   const [w, v, l] = await Promise.all([
     sb.from('pub_works').select('id,title,year,container,zotero_keys,pdf_url,sort_order,importance,is_public,needs_review,thumb_url,url,doi,abstract,creators,item_type,volume,issue,pages,publisher').range(0, 4999),
     sb.from('pub_facet_values').select('id,slug,label,sort').eq('facet_key', 'themes').order('sort'),
-    sb.from('pub_work_facets').select('work_id,value_id').range(0, 19999)
+    sb.from('pub_work_facets').select('work_id,value_id,importance').range(0, 19999)
   ]);
   const err = w.error || v.error || l.error;
   if (err) { toast('Chargement impossible : ' + err.message, true); return; }
   works = w.data; themes = v.data;
   const ids = new Set(themes.map(x => x.id));
-  links = new Set(l.data.filter(x => ids.has(x.value_id)).map(x => key(x.work_id, x.value_id)));
+  const tl = l.data.filter(x => ids.has(x.value_id));
+  links = new Set(tl.map(x => key(x.work_id, x.value_id)));
+  limp = new Map(tl.filter(x => x.importance != null).map(x => [key(x.work_id, x.value_id), x.importance]));
   render(); renderSave();
 }
 

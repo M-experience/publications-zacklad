@@ -26,7 +26,10 @@ const ASIDE = ['type', 'periode', 'concepts', 'support', 'coauteurs', 'langue', 
 const LIMIT = 8;
 
 let openKey = null;
-let works = [], facets = [], values = new Map(), byWork = new Map();
+let works = [], facets = [], values = new Map(), byWork = new Map(), timp = new Map();
+// Importance : propre au thème quand un thème est choisi, générale sinon.
+const impOf = w => theme ? (timp.get(w.id + '|' + theme) ?? null) : (w.importance ?? null);
+const byOrder = (a, b) => (impOf(a) ?? 9) - (impOf(b) ?? 9) || (a.sort_order ?? 1e12) - (b.sort_order ?? 1e12) || (b.year ?? 0) - (a.year ?? 0);
 const sel = new Map();         // facet_key -> Set(value_id) ; pour « periode », les décennies (« 2010 »)
 const expanded = new Set();
 let q = '';
@@ -116,13 +119,13 @@ function renderFacets() {
 }
 
 function renderList() {
-  const res = works.filter(w => matches(w));
+  const res = works.filter(w => matches(w)).sort(byOrder);
   $('count').innerHTML = `<b>${res.length}</b> publication${res.length > 1 ? 's' : ''}${res.length !== works.length ? ' sur ' + works.length : ''}`;
   $('list').innerHTML = res.map(w => {
     const t = themeOf(w), c = t ? t.c : '#2559c4';
     const type = vals(w, 'type')[0];
     const tags = vals(w, 'themes').filter(v => THEMES[v.slug]).map(v => `<span class="tag" style="background:${THEMES[v.slug].c};${THEMES[v.slug].ink ? 'color:#14213d' : ''}">${esc(THEMES[v.slug].name)}</span>`).join('');
-    return `<article class="card${w.importance ? ' imp' + w.importance : ''}" tabindex="0" data-id="${esc(w.id)}" style="--c:${c}">
+    return `<article class="card${impOf(w) ? ' imp' + impOf(w) : ''}" tabindex="0" data-id="${esc(w.id)}" style="--c:${c}">
       <div class="head"><div class="thumb">${thumb(w)}</div>
         <div><p class="kicker">${w.year ? esc(w.year) + ' · ' : ''}${esc(type ? type.label : '')}</p>
         <h3>${esc(w.title)}</h3><p class="who">${esc(authors(w))}</p></div></div>
@@ -307,14 +310,14 @@ async function load() {
     sb.from('pub_works').select('*').eq('is_public', true).order('year', { ascending: false, nullsFirst: false }),
     sb.from('pub_facets').select('*').order('sort'),
     sb.from('pub_facet_values').select('*'),
-    sb.from('pub_work_facets').select('work_id,value_id').range(0, 19999)
+    sb.from('pub_work_facets').select('work_id,value_id,importance').range(0, 19999)
   ]);
   const err = [w, f, v, l].find(r => r.error);
   if (err) { $('count').textContent = "Les publications n'ont pas pu être chargées."; console.error(err.error); return; }
   // Ordre par défaut : importance 1, 2, 3 (fixée dans le back-office), puis les autres ; à importance égale, les plus récentes.
-  works = w.data.sort((a, b) => (a.importance ?? 9) - (b.importance ?? 9) || (a.sort_order ?? 1e12) - (b.sort_order ?? 1e12) || (b.year ?? 0) - (a.year ?? 0)); facets = f.data;
+  works = w.data; facets = f.data;
   v.data.forEach(x => values.set(x.id, x));
-  l.data.forEach(x => { if (!byWork.has(x.work_id)) byWork.set(x.work_id, []); byWork.get(x.work_id).push(x.value_id); });
+  l.data.forEach(x => { if (!byWork.has(x.work_id)) byWork.set(x.work_id, []); byWork.get(x.work_id).push(x.value_id); if (x.importance != null) timp.set(x.work_id + '|' + x.value_id, x.importance); });
   render();
   const m = location.hash.match(/^#p-([0-9a-f]{8})/);
   if (m) { const hit = works.find(x => x.id.startsWith(m[1])); if (hit) openDetail(hit.id); }
