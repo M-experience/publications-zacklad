@@ -36,7 +36,7 @@ function shown() {
   else if (current === 'verifier') base = works.filter(w => w.needs_review);
   else if (current === 'masques') base = works.filter(w => !w.is_public);
   else if (current !== 'tous') base = works.filter(w => has(w.id, current));
-  return base.filter(w => !q || fold(w.title + ' ' + (w.container || '') + ' ' + (w.year || '')).includes(q))
+  return base.filter(w => !q || fold(valD(w, 'title') + ' ' + (w.container || '') + ' ' + (w.year || '')).includes(q))
     .sort(byOrder);
 }
 
@@ -56,7 +56,7 @@ function renderList() {
   $('count').textContent = list.length + ' texte' + (list.length > 1 ? 's' : '');
   $('list').innerHTML = list.map(w => { const imp = valD(w, 'importance'), pub = valD(w, 'is_public');
     return `<div class="row${pub ? '' : ' hidden-w'}${imp ? ' imp' + imp : ''}${dirty(w.id) ? ' dirty' : ''}" data-w="${w.id}">
-      <div class="title" draggable="true"><span class="grip" title="Glisser pour déplacer (ordre d'affichage) ou déposer sur un thème" aria-hidden="true">⠿</span>${esc(w.title)}${w.container ? ` <small>· ${esc(w.container)}</small>` : ''}</div>
+      <div class="title" draggable="true"><span class="grip" title="Glisser pour déplacer (ordre d'affichage) ou déposer sur un thème" aria-hidden="true">⠿</span><span class="ttext">${esc(valD(w, 'title'))}</span><button class="tedit" data-tedit title="Modifier le titre" aria-label="Modifier le titre"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/></svg></button>${w.container ? ` <small>· ${esc(w.container)}</small>` : ''}</div>
       <div class="ctl">
         ${[1, 2, 3].map(i => `<button class="imp" data-i="${i}" aria-pressed="${imp === i}" title="Importance ${i}">${i}</button>`).join('')}
         <button class="vis" data-vis aria-pressed="${!!pub}" title="${pub ? 'Visible sur le site : cliquer pour masquer' : 'Masqué sur le site : cliquer pour rendre visible'}">${pub ? 'Visible' : 'Masqué'}</button>
@@ -137,10 +137,38 @@ document.addEventListener('click', e => {
   if (t) { setTheme(w.id, t.dataset.t, !hasD(w.id, t.dataset.t)); return; }
   const imp = e.target.closest('[data-i]');
   if (imp) { const i = +imp.dataset.i; update(w, { importance: valD(w, 'importance') === i ? null : i }); return; }
+  if (e.target.closest('[data-tedit]')) { editTitle(row, w); return; }
+  if (e.target.closest('.tinput')) return;
   if (e.target.closest('[data-eye]')) { preview(w); return; }
   if (e.target.closest('[data-del]')) { askDelete(w); return; }
   if (e.target.closest('[data-rowsave]')) { save(w.id); return; }
   if (e.target.closest('[data-vis]')) { const pub = valD(w, 'is_public'); update(w, pub ? { is_public: false } : { is_public: true, needs_review: false }); };
+});
+
+
+// Modifier le titre : crayon ou double-clic ; Entrée valide (en attente d'« Enregistrer »), Échap annule.
+function editTitle(row, w) {
+  const box = row.querySelector('.title'); if (box.querySelector('.tinput')) return;
+  box.draggable = false;
+  const ta = document.createElement('textarea');
+  ta.className = 'tinput'; ta.value = valD(w, 'title'); ta.rows = 2;
+  box.querySelector('.ttext').replaceWith(ta); box.querySelector('.tedit').hidden = true;
+  ta.focus(); ta.select();
+  let done = false;
+  const finish = keep => {
+    if (done) return; done = true;
+    const v = ta.value.replace(/\s+/g, ' ').trim();
+    if (keep && v && v !== valD(w, 'title')) update(w, { title: v }); else renderList();
+  };
+  ta.addEventListener('keydown', e => {
+    if (e.key === 'Enter') { e.preventDefault(); finish(true); }
+    else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); finish(false); }
+  });
+  ta.addEventListener('blur', () => finish(true));
+}
+document.addEventListener('dblclick', e => {
+  const t = e.target.closest('.list .ttext'); if (!t) return;
+  const row = t.closest('[data-w]'); editTitle(row, works.find(x => x.id === row.dataset.w));
 });
 
 // Glisser un texte : sur un thème de la colonne de gauche (ranger), ou entre deux lignes (ordre d'affichage).
