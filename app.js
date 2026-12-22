@@ -77,8 +77,8 @@ function renderThemes() {
       <span class="top-row">${svg(t.icon)}<span class="n">${n}</span></span>
       <span class="name">${esc(t.name)}</span><span class="desc">${esc(t.desc)}</span></button>`;
   };
-  $('themes').innerHTML = tile(null, { name: 'Tous les thèmes', desc: "Parcourir l'ensemble des articles, chapitres et ouvrages.", c: '#14213d', icon: ALL_ICON }, pool.length)
-    + tvals.map(v => tile(v.id, THEMES[v.slug], pool.filter(w => (byWork.get(w.id) || []).includes(v.id)).length)).join('');
+  $('themes').innerHTML = tvals.map(v => tile(v.id, THEMES[v.slug], pool.filter(w => (byWork.get(w.id) || []).includes(v.id)).length)).join('')
+    + tile(null, { name: 'Tous les thèmes', desc: "Parcourir l'ensemble des articles, chapitres et ouvrages.", c: '#14213d', icon: ALL_ICON }, pool.length);
 }
 
 function renderFacets() {
