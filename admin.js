@@ -128,6 +128,8 @@ document.addEventListener('keydown', e => { if ((e.metaKey || e.ctrlKey) && e.ke
 window.addEventListener('beforeunload', e => { if (nPending()) { e.preventDefault(); e.returnValue = ''; } });
 
 document.addEventListener('click', e => {
+  const fb = e.target.closest('[data-fiche]');
+  if (fb) { const g = $('pBody').querySelector('.pgrid'); g.hidden = !g.hidden; fb.setAttribute('aria-expanded', String(!g.hidden)); fb.textContent = g.hidden ? 'Fiche' : 'Masquer la fiche'; return; }
   if (e.target.closest('[data-close]')) { $('prev').hidden = true; $('pBody').innerHTML = ''; $('delbox').hidden = true; $('zset').hidden = true; return; }
   const g = e.target.closest('[data-g]');
   if (g) { current = g.dataset.g; render(); $('list').parentElement.scrollTop = 0; return; }
@@ -210,12 +212,13 @@ document.addEventListener('drop', e => {
 });
 
 function preview(w) {
-  const who = (w.creators || []).filter(c => !c.creatorType || c.creatorType === 'author')
-    .map(c => c.name || [c.firstName, c.lastName].filter(Boolean).join(' ')).join(', ');
+  const who = (w.creators || []).filter(c => { const r = c.role || c.creatorType; return !r || r === 'author'; })
+    .map(c => c.name || [c.first ?? c.firstName, c.last ?? c.lastName].filter(Boolean).join(' ')).filter(Boolean).join(', ');
   const where = [w.container, w.volume && 'vol. ' + w.volume, w.issue && 'n° ' + w.issue, w.pages && 'p. ' + w.pages, w.publisher].filter(Boolean).join(', ');
   const th = themes.filter(v => hasD(w.id, v.id)).map(v => { const [n, c, ink] = look(v); return `<span class="tagp" style="background:${c};${ink ? 'color:#14213d' : ''}">${esc(n)}</span>`; }).join('');
   const link = w.url || (w.doi ? 'https://doi.org/' + w.doi : '');
-  $('pBody').innerHTML = `<div class="pgrid">
+  const pdf = !!w.pdf_url;
+  $('pBody').innerHTML = (pdf ? `<div class="pbar"><span class="pbt"><b>${esc(w.year ?? '')}</b> ${esc(w.title)}</span><button class="second" data-fiche aria-expanded="false">Fiche</button><a class="second" href="${esc(w.pdf_url)}" target="_blank" rel="noopener">Nouvel onglet</a></div>` : '') + `<div class="pgrid"${pdf ? ' hidden' : ''}>
       <div class="pthumb">${w.thumb_url ? `<img src="${esc(w.thumb_url)}" alt="">` : '<div class="pnone">Pas de vignette</div>'}</div>
       <div>
         <p class="pkick">${esc(w.year ?? '')}${w.is_public ? '' : ' · <b>masqué sur le site</b>'}${w.needs_review ? ' · à vérifier' : ''}</p>
@@ -225,7 +228,7 @@ function preview(w) {
         <div class="pills">${th || '<span class="pwho">Aucun thème</span>'}</div>
         <div class="pact">${w.pdf_url ? `<a class="primary" href="${esc(w.pdf_url)}" target="_blank" rel="noopener">PDF</a>` : ''}${link ? `<a class="primary" href="${esc(link)}" target="_blank" rel="noopener">Lire en ligne</a>` : ''}${w.is_public ? `<a class="second" href="./#p-${w.id.slice(0, 8)}" target="_blank" rel="noopener">Voir sur le site</a>` : ''}</div>
         ${w.abstract ? `<p class="pabs">${esc(w.abstract)}</p>` : ''}
-      </div></div>${w.pdf_url ? `<iframe class="pframe" src="${esc(w.pdf_url)}#view=FitH" title="Document"></iframe>` : ''}`;
+      </div></div>${w.pdf_url ? `<iframe class="pframe" src="${esc(w.pdf_url)}#view=FitH&toolbar=1" title="Document"></iframe>` : ''}`;
   $('prev').classList.toggle('haspdf', !!w.pdf_url); $('prev').hidden = false; $('prev').querySelector('.close').focus();
 }
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { $('prev').hidden = true; $('delbox').hidden = true; $('zset').hidden = true; } });
