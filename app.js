@@ -5,6 +5,16 @@ const SB_KEY = 'sb_publishable_wwlmpLHvWqgZl4E3vw1zEw_zn43nYDB';
 const sb = supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: 'pub-public' } });
 
 const $ = id => document.getElementById(id);
+// Le serveur renvoie au plus 1000 lignes par requête : on lit par tranches.
+async function fetchAll(build) {
+  const out = [];
+  for (let from = 0; ; from += 1000) {
+    const r = await build().range(from, from + 999);
+    if (r.error) return r;
+    out.push(...r.data);
+    if (r.data.length < 1000) return { data: out, error: null };
+  }
+}
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fold = s => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
@@ -310,7 +320,7 @@ async function load() {
     sb.from('pub_works').select('*').eq('is_public', true).order('year', { ascending: false, nullsFirst: false }),
     sb.from('pub_facets').select('*').order('sort'),
     sb.from('pub_facet_values').select('*'),
-    sb.from('pub_work_facets').select('work_id,value_id,importance').range(0, 19999)
+    fetchAll(() => sb.from('pub_work_facets').select('work_id,value_id,importance').order('work_id').order('value_id'))
   ]);
   const err = [w, f, v, l].find(r => r.error);
   if (err) { $('count').textContent = "Les publications n'ont pas pu être chargées."; console.error(err.error); return; }

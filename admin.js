@@ -2,6 +2,16 @@
 const sb = supabase.createClient('https://nxkakjbatifbwfugswii.supabase.co', 'sb_publishable_wwlmpLHvWqgZl4E3vw1zEw_zn43nYDB');
 const OWNER = '3b159131-2bdc-40ef-a683-8e8b1551560a';
 const $ = id => document.getElementById(id);
+// Le serveur renvoie au plus 1000 lignes par requête : on lit par tranches.
+async function fetchAll(build) {
+  const out = [];
+  for (let from = 0; ; from += 1000) {
+    const r = await build().range(from, from + 999);
+    if (r.error) return r;
+    out.push(...r.data);
+    if (r.data.length < 1000) return { data: out, error: null };
+  }
+}
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fold = s => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
@@ -379,9 +389,9 @@ $('q').addEventListener('input', e => { q = fold(e.target.value.trim()); renderL
 
 async function load() {
   const [w, v, l] = await Promise.all([
-    sb.from('pub_works').select('id,title,year,container,zotero_keys,pdf_url,sort_order,importance,is_public,needs_review,thumb_url,url,doi,abstract,creators,item_type,volume,issue,pages,publisher').range(0, 4999),
+    fetchAll(() => sb.from('pub_works').select('id,title,year,container,zotero_keys,pdf_url,sort_order,importance,is_public,needs_review,thumb_url,url,doi,abstract,creators,item_type,volume,issue,pages,publisher').order('id')),
     sb.from('pub_facet_values').select('id,slug,label,sort').eq('facet_key', 'themes').order('sort'),
-    sb.from('pub_work_facets').select('work_id,value_id,importance').range(0, 19999)
+    fetchAll(() => sb.from('pub_work_facets').select('work_id,value_id,importance').order('work_id').order('value_id'))
   ]);
   const err = w.error || v.error || l.error;
   if (err) { toast('Chargement impossible : ' + err.message, true); return; }
