@@ -141,3 +141,6 @@ button.second{background:var(--bg)}
 
 .okb{border:1px solid #e7b24a;background:#fff7e3;color:#8a5a00;border-radius:8px;padding:0 10px;min-height:34px;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
 .okb:hover{background:#ffeec4}
+
+#login .link{margin-top:6px;align-self:flex-start}
+#login code{font-size:.92em}

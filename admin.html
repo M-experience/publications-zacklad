@@ -8,7 +8,7 @@
 <link rel="icon" href="icon-192.png" sizes="192x192" type="image/png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="admin.css?v=14">
+<link rel="stylesheet" href="admin.css?v=15">
 </head>
 <body>
 <header class="top">
@@ -27,6 +27,24 @@
     <label>Mot de passe<input id="pw" type="password" autocomplete="current-password" required></label>
     <button class="primary" type="submit">Se connecter</button>
     <p id="loginErr" class="err" role="alert"></p>
+    <button id="forgot" class="link" type="button">Mot de passe oublié ?</button>
+  </form>
+  <form id="pasteForm" hidden>
+    <h1>Lien reçu par e-mail</h1>
+    <p>Un e-mail de réinitialisation vient d'être envoyé à <b id="sentTo"></b>. Cliquez sur son lien : il devrait revenir sur cette page.</p>
+    <p>S'il ouvre à la place une page qui ne s'affiche pas (adresse commençant par <code>localhost</code>), copiez l'adresse complète de cette page depuis la barre du navigateur et collez-la ici :</p>
+    <label>Adresse de la page ouverte par le lien<input id="pasteUrl" type="text" autocomplete="off" spellcheck="false"></label>
+    <button class="primary" type="submit">Continuer</button>
+    <p id="pasteErr" class="err" role="alert"></p>
+    <button class="link" type="button" data-back>Retour à la connexion</button>
+  </form>
+  <form id="newPwForm" hidden>
+    <h1>Nouveau mot de passe</h1>
+    <p>Il servira pour Facette et pour cette page.</p>
+    <label>Nouveau mot de passe<input id="pw1" type="password" autocomplete="new-password" minlength="8" required></label>
+    <label>Le retaper<input id="pw2" type="password" autocomplete="new-password" minlength="8" required></label>
+    <button class="primary" type="submit">Enregistrer le mot de passe</button>
+    <p id="newPwErr" class="err" role="alert"></p>
   </form>
 </main>
 
@@ -90,7 +108,7 @@
 <div id="toast" class="toast" role="status" hidden></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="admin.js?v=14"></script>
+<script src="admin.js?v=15"></script>
 <script>
 /* Si le navigateur affiche une copie ancienne de cette page, on charge la version en ligne. */
 (function () {

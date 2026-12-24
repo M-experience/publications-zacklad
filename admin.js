@@ -407,5 +407,43 @@ $('loginForm').onsubmit = async e => {
   show(data.session);
 };
 $('logout').onclick = async () => { await sb.auth.signOut(); works = []; show(null); };
-sb.auth.getSession().then(({ data }) => show(data.session));
+// ---- Mot de passe oublié : e-mail de réinitialisation, puis choix du nouveau mot de passe ----
+const loginStep = which => { for (const id of ['loginForm', 'pasteForm', 'newPwForm']) $(id).hidden = id !== which; };
+let recovering = /type=recovery/.test(location.hash);
+$('forgot').onclick = async () => {
+  const email = $('email').value.trim();
+  if (!email) { $('loginErr').textContent = "Indiquez d'abord votre adresse e-mail ci-dessus."; $('email').focus(); return; }
+  $('loginErr').textContent = '';
+  const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname });
+  if (error) { $('loginErr').textContent = 'Envoi impossible : ' + error.message; return; }
+  $('sentTo').textContent = email; loginStep('pasteForm'); $('pasteUrl').focus();
+};
+$('pasteForm').querySelector('[data-back]').onclick = () => loginStep('loginForm');
+$('pasteForm').onsubmit = async e => {
+  e.preventDefault(); $('pasteErr').textContent = '';
+  const raw = $('pasteUrl').value.trim(), frag = raw.includes('#') ? raw.slice(raw.indexOf('#') + 1) : raw.split('?')[1] || '';
+  const p = new URLSearchParams(frag);
+  if (p.get('error_description')) { $('pasteErr').textContent = 'Lien refusé : ' + p.get('error_description') + ". Demandez un nouvel e-mail."; return; }
+  if (!p.get('access_token') || !p.get('refresh_token')) { $('pasteErr').textContent = "Cette adresse ne contient pas le jeton attendu. Copiez bien l'adresse entière."; return; }
+  const { error } = await sb.auth.setSession({ access_token: p.get('access_token'), refresh_token: p.get('refresh_token') });
+  if (error) { $('pasteErr').textContent = 'Lien refusé : ' + error.message; return; }
+  recovering = true; $('login').hidden = false; $('app').hidden = true; loginStep('newPwForm'); $('pw1').focus();
+};
+$('newPwForm').onsubmit = async e => {
+  e.preventDefault(); $('newPwErr').textContent = '';
+  if ($('pw1').value !== $('pw2').value) { $('newPwErr').textContent = 'Les deux mots de passe sont différents.'; return; }
+  const { error } = await sb.auth.updateUser({ password: $('pw1').value });
+  $('pw1').value = $('pw2').value = '';
+  if (error) { $('newPwErr').textContent = 'Mot de passe non changé : ' + error.message; return; }
+  recovering = false; history.replaceState(null, '', location.pathname); loginStep('loginForm');
+  toast('Mot de passe changé. Utilisez-le aussi pour vous connecter dans Facette.');
+  const { data } = await sb.auth.getSession(); show(data.session);
+};
+sb.auth.onAuthStateChange(ev => {
+  if (ev === 'PASSWORD_RECOVERY') { recovering = true; $('login').hidden = false; $('app').hidden = true; $('who').hidden = true; loginStep('newPwForm'); }
+});
+sb.auth.getSession().then(({ data }) => {
+  if (recovering && data.session) { $('login').hidden = false; loginStep('newPwForm'); return; }
+  show(data.session);
+});
 }
